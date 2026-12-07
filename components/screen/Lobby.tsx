@@ -25,17 +25,17 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
   const displayUrl = url.replace(/^https?:\/\//, "");
 
   return (
-    <main className="lamp-flicker mx-auto grid min-h-dvh max-w-[1760px] items-center gap-10 px-6 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-16">
+    <main className="lamp-flicker mx-auto grid min-h-dvh max-w-[1760px] items-center gap-10 px-6 py-10 lg:h-dvh lg:min-h-[560px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-16 lg:py-[4vh]">
       {/* Join card */}
       <section className="flex flex-col items-center text-center lg:items-start lg:text-left">
-        <p className="text-lg font-medium tracking-wide text-paper/60 lg:text-2xl">
+        <p className="text-lg font-medium tracking-wide text-paper/85 lg:text-2xl">
           Grab your phone. Join at
         </p>
         <p className="mt-1 text-xl font-semibold text-amber lg:text-3xl">{displayUrl.replace(/\/play\/.*/, "")}</p>
 
         <h1
           aria-label={`Room code ${code.split("").join(" ")}`}
-          className="font-display tabular mt-6 flex gap-2 text-[22vw] leading-none font-semibold tracking-tight text-paper sm:text-8xl lg:gap-3 lg:text-[10rem] 2xl:text-[12rem]"
+          className="font-display tabular mt-6 flex gap-2 text-[22vw] leading-none font-semibold tracking-tight text-paper sm:text-8xl lg:gap-3 lg:text-[min(12rem,19vh)]"
         >
           {code.split("").map((ch, i) => (
             <motion.span
@@ -54,7 +54,7 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
           initial={{ y: 80, opacity: 0, rotate: 6 }}
           animate={{ y: 0, opacity: 1, rotate: -2.5 }}
           transition={{ ...spring.drop, delay: 0.45 }}
-          className="relative mt-8 bg-polaroid p-4 pb-12 shadow-[var(--shadow-lift)] lg:p-5 lg:pb-14"
+          className="relative mt-8 bg-polaroid p-4 pb-12 shadow-[var(--shadow-lift)] lg:mt-[4vh] lg:p-5 lg:pb-14"
         >
           <span
             aria-hidden
@@ -66,7 +66,7 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
             bgColor="transparent"
             fgColor="#2B211B"
             level="M"
-            className="h-[180px] w-[180px] lg:h-[240px] lg:w-[240px] 2xl:h-[280px] 2xl:w-[280px]"
+            className="size-[180px] lg:size-[min(280px,30vh)]"
             title={`Scan to join ${APP_NAME}`}
           />
           <figcaption className="absolute bottom-3 left-0 right-0 text-center font-hand text-2xl text-ink-soft lg:text-3xl">
@@ -76,7 +76,7 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
       </section>
 
       {/* Corkboard */}
-      <section aria-label="Who's here" className="flex min-h-0 flex-col">
+      <section aria-label="Who's here" className="flex min-h-0 flex-col lg:h-full">
         <div className="mb-4 flex items-baseline justify-between px-2">
           <h2 className="font-display text-3xl font-semibold text-paper lg:text-5xl">
             Who&apos;s here
@@ -85,7 +85,7 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
         </div>
 
         <div
-          className="relative min-h-[320px] flex-1 rounded-[18px] border-[14px] border-wood p-6 shadow-[var(--shadow-lift)] lg:min-h-[560px] lg:p-10"
+          className="relative min-h-[320px] flex-1 overflow-y-auto rounded-[18px] border-[14px] border-wood p-6 shadow-[var(--shadow-lift)] lg:min-h-0 lg:p-10"
           style={{
             backgroundColor: "var(--cork)",
             backgroundImage:
@@ -102,7 +102,7 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 flex items-center justify-center px-8 text-center font-hand text-3xl text-ink/60 lg:text-5xl"
+                className="absolute inset-0 flex items-center justify-center px-8 text-center font-hand text-3xl text-ink/75 lg:text-5xl"
               >
                 Waiting for the first brave soul…
               </motion.p>
@@ -135,6 +135,11 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
             </AnimatePresence>
           </motion.ul>
         </div>
+        <p className="mt-4 px-2 text-base text-paper/80 lg:text-xl">
+          {players.length === 0
+            ? "Scan the code or type the letters on your phone."
+            : "Everyone in? Pick a game from the menu at the bottom of the screen."}
+        </p>
       </section>
     </main>
   );

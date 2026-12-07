@@ -118,7 +118,7 @@ export function ShakeBattle({
       <header className="relative z-10 flex items-start justify-between px-6 pt-6 lg:px-12 lg:pt-10">
         <TeamColumn team="a" members={teamA} score={state.scores.a} />
         <div className="text-center">
-          <p className="font-display text-2xl font-semibold text-paper/80 lg:text-3xl">Shake Battle</p>
+          <p className="font-display text-2xl font-semibold text-paper lg:text-3xl">Shake Battle</p>
           <p className="font-display tabular mt-1 text-5xl font-semibold text-paper lg:text-7xl">
             {secondsLeft !== null ? `0:${String(secondsLeft).padStart(2, "0")}` : state.phase === "done" ? "0:00" : "0:30"}
           </p>
@@ -133,7 +133,7 @@ export function ShakeBattle({
       <div className="relative z-10 flex min-h-[180px] flex-col items-center justify-start pb-24 text-center">
         {state.phase === "ready" && (
           <>
-            <p className="text-xl text-paper/70 lg:text-2xl">
+            <p className="text-xl text-paper/90 lg:text-2xl">
               {ready
                 ? "Phones in hand. Shake it like you mean it."
                 : "Pick a side on your phone. Both teams need someone."}
@@ -149,7 +149,7 @@ export function ShakeBattle({
         {state.phase === "live" && <p className="font-display text-3xl font-semibold text-paper lg:text-4xl">Shake!</p>}
         {state.phase === "done" && canStart && (
           <PaperButton size="lg" className="mt-2" onClick={onStart} disabled={!ready}>
-            Again!
+            Play again
           </PaperButton>
         )}
       </div>
@@ -213,7 +213,9 @@ function TeamColumn({
       <h2 className="font-display text-3xl font-semibold lg:text-5xl" style={{ color: TEAM_COLORS[team] }}>
         {TEAM_LABELS[team]}
       </h2>
-      <p className="font-display tabular text-2xl text-paper/70 lg:text-3xl">{score}</p>
+      <p className="font-display tabular text-3xl text-paper lg:text-4xl">
+        {score} <span className="font-sans text-base font-medium text-paper/75 lg:text-lg">shakes</span>
+      </p>
       <ul className={`mt-3 flex flex-wrap gap-2 ${align === "right" ? "justify-end" : ""}`}>
         <AnimatePresence>
           {members.map((m) => (
@@ -224,7 +226,7 @@ function TeamColumn({
               animate={{ y: 0, opacity: 1, rotate: align === "right" ? 2 : -2 }}
               exit={{ opacity: 0, scale: 0.8 }}
               transition={spring.drop}
-              className="bg-polaroid px-3 py-1 font-hand text-2xl text-ink shadow-[var(--shadow-card)] lg:text-3xl"
+              className="rounded-sm bg-polaroid px-3 py-1 text-base font-semibold text-ink shadow-[var(--shadow-card)] lg:text-xl"
             >
               {m.name}
             </motion.li>

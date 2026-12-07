@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bomb } from "@/components/ui/Bomb";
 import { PaperButton } from "@/components/ui/PaperButton";
+import { PaperConfetti } from "@/components/ui/PaperConfetti";
 import {
   dropMissing,
   initialPotato,
@@ -108,7 +109,7 @@ const SEAT_COLORS = ["var(--amber)", "var(--sage)", "var(--terracotta)", "var(--
 /** Position on the table ellipse, as % of the stage. */
 function seatPos(s: Pick<PotatoState, "seats">, id: string, inset = 1) {
   const a = seatAngle(s, id);
-  return { x: 50 + Math.cos(a) * 36 * inset, y: 50 + Math.sin(a) * 34 * inset };
+  return { x: 50 + Math.cos(a) * 46 * inset, y: 50 + Math.sin(a) * 46 * inset };
 }
 
 export function PotatoSpectator({
@@ -132,67 +133,92 @@ export function PotatoSpectator({
   const exploded = view.phase === "exploded";
   const burstAt = exploded && lastOut ? seatPos(view, lastOut) : null;
 
+  const winnerSeat = view.winner ? Math.max(0, view.seats.indexOf(view.winner)) : 0;
+
   return (
-    <div className="relative min-h-dvh overflow-hidden">
-      <header className="relative z-10 px-6 pt-6 text-center lg:pt-10">
-        <p className="font-display text-2xl font-semibold text-paper/80 lg:text-3xl">Hot Potato</p>
-        <p className="mt-1 text-xl text-paper/70 lg:text-2xl">
-          {view.phase === "waiting" && (players.length < 2 ? "Need at least two players." : "Everyone round the table.")}
+    <div className="relative flex h-dvh min-h-[560px] flex-col overflow-hidden">
+      <header className="relative z-10 shrink-0 px-6 pt-5 text-center lg:pt-8">
+        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-paper/75 lg:text-base">Hot Potato</p>
+        <p className="font-display mt-1 text-3xl font-semibold leading-tight text-paper lg:text-5xl">
+          {view.phase === "waiting" &&
+            (players.length < 2 ? "Waiting for one more player…" : "Everyone round the table.")}
           {view.phase === "live" && holder && (
             <>
-              <span className="font-hand text-3xl text-amber lg:text-4xl">{nameOf(holder)}</span> has it.
+              <span className="text-amber">{nameOf(holder)}</span> has it. Pass it on!
             </>
           )}
-          {exploded && lastOut && <>Boom. {nameOf(lastOut)} is out.</>}
+          {exploded && lastOut && (
+            <>
+              Boom! <span className="text-terracotta">{nameOf(lastOut)}</span> is out.
+            </>
+          )}
           {view.phase === "done" && "Last one standing."}
         </p>
+        {view.phase === "waiting" && (
+          <p className="mt-2 text-lg text-paper/80 lg:text-xl">
+            Don&apos;t be holding the bomb when it goes off. Swipe it to someone else on your phone.
+          </p>
+        )}
+        {view.phase === "waiting" && canStart && (
+          <div className="mt-4 flex flex-col items-center">
+            <PaperButton size="lg" onClick={onStart} disabled={players.length < 2} className="shadow-[var(--shadow-lift)]">
+              Light the fuse
+            </PaperButton>
+            {players.length < 2 && <p className="mt-2 text-base text-paper/75">Needs at least two players</p>}
+          </div>
+        )}
       </header>
 
-      {/* stage */}
+      {/* stage: seats sit inside an inset box so name tags never hit the header or the shelf */}
       <motion.div
-        className="absolute inset-x-[4%] bottom-[16%] top-[14%]"
+        className="relative min-h-0 flex-1"
         animate={exploded ? { x: [0, -18, 16, -10, 8, -4, 0], y: [0, 10, -8, 6, -3, 0] } : { x: 0, y: 0 }}
         transition={{ duration: 0.55 }}
       >
-        {/* coffee table */}
-        <div
-          className="absolute left-1/2 top-1/2 h-[46%] w-[46%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-[10px] border-[#5E3D22] shadow-[var(--shadow-lift)]"
-          style={{
-            background:
-              "repeating-radial-gradient(ellipse at 40% 45%, #8A5A3B 0 9px, #7c5034 9px 13px, #93613f 13px 22px)",
-          }}
-        >
-          <div className="absolute inset-[18%] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(232,161,58,.22),transparent_70%)]" />
+        <div className="absolute inset-x-[110px] inset-y-[max(48px,7vh)] lg:inset-x-[160px]">
+          {/* coffee table */}
+          <div
+            className="absolute left-1/2 top-1/2 h-[58%] w-[58%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-[10px] border-[#5E3D22] shadow-[var(--shadow-lift)]"
+            style={{
+              background:
+                "repeating-radial-gradient(ellipse at 40% 45%, #8A5A3B 0 9px, #7c5034 9px 13px, #93613f 13px 22px)",
+            }}
+          >
+            <div className="absolute inset-[18%] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(232,161,58,.22),transparent_70%)]" />
+          </div>
+
+          {/* seats */}
+          <AnimatePresence>
+            {seated.map((id) => {
+              const pos = seatPos(seatsView, id);
+              const i = seatsView.seats.indexOf(id);
+              return (
+                <motion.div
+                  key={id}
+                  layoutId={`seat-${id}`}
+                  className="absolute z-[5] -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: holder === id ? 1.12 : 1 }}
+                  exit={{ opacity: 0, y: 80, rotate: 20, transition: { duration: 0.5 } }}
+                  transition={spring.drop}
+                >
+                  <Avatar
+                    name={nameOf(id) || players.find((p) => p.id === id)?.name || "?"}
+                    color={SEAT_COLORS[i % SEAT_COLORS.length]}
+                    hot={holder === id}
+                  />
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+
+          {/* the bomb, arcing between players */}
+          {(view.phase === "live" || exploded) && holder && <BombOnTable view={view} holder={holder} hidden={exploded} />}
+
+          {burstAt && <Burst key={`burst-${view.out.length}`} x={burstAt.x} y={burstAt.y} />}
         </div>
 
-        {/* seats */}
-        <AnimatePresence>
-          {seated.map((id) => {
-            const pos = seatPos(seatsView, id);
-            const i = seatsView.seats.indexOf(id);
-            return (
-              <motion.div
-                key={id}
-                layoutId={`seat-${id}`}
-                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
-                style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: holder === id ? 1.12 : 1 }}
-                exit={{ opacity: 0, y: 80, rotate: 20, transition: { duration: 0.5 } }}
-                transition={spring.drop}
-              >
-                <Avatar name={nameOf(id) || players.find((p) => p.id === id)?.name || "?"} color={SEAT_COLORS[i % SEAT_COLORS.length]} hot={holder === id} />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-
-        {/* the bomb, arcing between players */}
-        {(view.phase === "live" || exploded) && holder && (
-          <BombOnTable view={view} holder={holder} hidden={exploded} />
-        )}
-
-        {burstAt && <Burst key={`burst-${view.out.length}`} x={burstAt.x} y={burstAt.y} />}
       </motion.div>
 
       {/* flash to cream */}
@@ -209,51 +235,87 @@ export function PotatoSpectator({
       </AnimatePresence>
 
       {/* out shelf */}
-      <div className="absolute inset-x-0 bottom-0 z-10 flex h-[13%] items-center gap-4 border-t-[10px] border-[#5E3D22] bg-[#3B2A1E] px-8 shadow-[0_-10px_30px_rgba(0,0,0,.4)]">
-        <span className="font-display text-xl font-semibold text-paper/50 lg:text-2xl">Out</span>
+      <div className="relative z-10 flex h-20 shrink-0 items-center gap-3 overflow-x-auto border-t-[8px] border-[#5E3D22] bg-[#3B2A1E] px-6 shadow-[0_-10px_30px_rgba(0,0,0,.4)] lg:h-24 lg:px-10">
+        <span className="mr-2 text-sm font-semibold uppercase tracking-[0.2em] text-paper/80 lg:text-base">
+          {view.out.length > 0 ? "Out" : "Nobody's out yet"}
+        </span>
         {view.out.map((id) => (
-          <motion.div key={id} layoutId={`seat-${id}`} transition={spring.drop} className="scale-75">
-            <Avatar name={nameOf(id)} color="var(--paper-deep)" sooty />
+          <motion.div
+            key={id}
+            layoutId={`seat-${id}`}
+            transition={spring.drop}
+            className="flex shrink-0 items-center gap-2 rounded-full bg-black/25 py-1 pl-1 pr-4"
+          >
+            <span className="relative grid h-10 w-10 place-items-center overflow-hidden rounded-full border-2 border-paper/60 bg-paper-deep font-display text-lg font-semibold text-ink grayscale lg:h-12 lg:w-12">
+              {nameOf(id).slice(0, 1).toUpperCase()}
+              <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_40%_45%,rgba(30,23,18,.6)_0_22%,transparent_45%)]" />
+            </span>
+            <span className="text-lg font-medium text-paper/90 line-through decoration-paper/40 lg:text-xl">{nameOf(id)}</span>
           </motion.div>
         ))}
       </div>
 
-      {/* start / again */}
-      {(view.phase === "waiting" || view.phase === "done") && canStart && (
-        <div className="absolute inset-x-0 bottom-[17%] z-20 flex justify-center">
-          <PaperButton size="lg" onClick={onStart} disabled={players.length < 2}>
-            {view.phase === "done" ? "Play again" : "Light the fuse"}
-          </PaperButton>
-        </div>
-      )}
-
-      {/* winner spotlight */}
+      {/* winner */}
       <AnimatePresence>
-        {view.phase === "done" && view.winner && (
+        {view.phase === "done" && (
           <motion.div
             key="winner"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.8 }}
-            className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center"
+            transition={{ duration: 0.6 }}
+            className="absolute inset-0 z-30 flex flex-col items-center justify-center px-6 text-center"
             style={{
               background:
-                "radial-gradient(ellipse 34% 40% at 50% 46%, rgba(255,214,150,.30), rgba(232,161,58,.10) 55%, rgba(18,12,8,.82) 100%)",
+                "radial-gradient(ellipse 45% 55% at 50% 45%, #4a3426, #18100b 70%)",
             }}
           >
-            <motion.p
-              initial={{ y: 40, scale: 0.8 }}
-              animate={{ y: 0, scale: 1 }}
-              transition={{ ...spring.thump, delay: 0.3 }}
-              className="font-display text-[12vw] font-semibold leading-none tracking-tight text-paper drop-shadow-[0_10px_40px_rgba(232,161,58,.5)]"
-            >
-              {nameOf(view.winner)}
-            </motion.p>
-            <p className="mt-4 text-2xl text-paper/80 lg:text-3xl">wasn&apos;t holding it.</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-amber lg:text-base">Last one standing</p>
+            {view.winner ? (
+              <>
+                <motion.div
+                  initial={{ y: -40, scale: 0.6, rotate: -10 }}
+                  animate={{ y: 0, scale: 1, rotate: 0 }}
+                  transition={{ ...spring.drop, delay: 0.2 }}
+                  className="mt-6"
+                >
+                  <div
+                    className="grid h-28 w-28 place-items-center rounded-full border-[6px] border-polaroid shadow-[0_0_60px_rgba(232,161,58,.45)] lg:h-36 lg:w-36"
+                    style={{ background: SEAT_COLORS[winnerSeat % SEAT_COLORS.length] }}
+                  >
+                    <span className="font-display text-6xl font-semibold text-ink lg:text-7xl">
+                      {nameOf(view.winner).slice(0, 1).toUpperCase()}
+                    </span>
+                  </div>
+                </motion.div>
+                <motion.p
+                  initial={{ y: 30, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ ...spring.thump, delay: 0.35 }}
+                  className="font-display mt-5 max-w-[90vw] truncate text-[clamp(3rem,8vw,7.5rem)] font-semibold leading-none tracking-tight text-paper"
+                >
+                  {nameOf(view.winner)} survives!
+                </motion.p>
+                <p className="mt-4 text-xl text-paper/85 lg:text-2xl">
+                  {view.out.length} {view.out.length === 1 ? "player" : "players"} got blown up. Not them.
+                </p>
+              </>
+            ) : (
+              <p className="font-display mt-5 text-6xl font-semibold text-paper">Nobody made it.</p>
+            )}
+            <div className="mt-10">
+              {canStart ? (
+                <PaperButton size="lg" onClick={onStart} disabled={players.length < 2} className="shadow-[var(--shadow-lift)]">
+                  Play again
+                </PaperButton>
+              ) : (
+                <p className="text-lg text-paper/80">The host can start another round.</p>
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
+      {view.phase === "done" && view.winner && <PaperConfetti count={30} />}
     </div>
   );
 }
@@ -289,10 +351,10 @@ function Avatar({ name, color, hot = false, sooty = false }: { name: string; col
   return (
     <div className="flex flex-col items-center">
       <div
-        className={`relative grid h-20 w-20 place-items-center overflow-hidden rounded-full border-4 border-polaroid shadow-[var(--shadow-card)] lg:h-24 lg:w-24 ${sooty ? "grayscale" : ""}`}
+        className={`relative grid size-[clamp(52px,9vh,96px)] place-items-center overflow-hidden rounded-full border-4 border-polaroid shadow-[var(--shadow-card)] ${sooty ? "grayscale" : ""}`}
         style={{ background: color }}
       >
-        <span className="font-display text-4xl font-semibold text-ink lg:text-5xl">{name.slice(0, 1).toUpperCase()}</span>
+        <span className="font-display text-[clamp(1.6rem,4.5vh,3rem)] font-semibold text-ink">{name.slice(0, 1).toUpperCase()}</span>
         {sooty && (
           <span
             aria-hidden
@@ -312,7 +374,7 @@ function Avatar({ name, color, hot = false, sooty = false }: { name: string; col
           />
         )}
       </div>
-      <span className="mt-1 max-w-[9rem] truncate bg-polaroid px-2 font-hand text-2xl text-ink shadow-[var(--shadow-card)] lg:text-3xl">
+      <span className="mt-1.5 max-w-[10rem] truncate rounded-sm bg-polaroid px-3 py-0.5 text-base font-semibold text-ink shadow-[var(--shadow-card)] lg:text-xl">
         {name}
       </span>
     </div>

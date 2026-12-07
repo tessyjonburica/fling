@@ -118,7 +118,7 @@ export function ShakeController({
                 </span>
               )}
               <span className="font-display text-4xl font-semibold">{TEAM_LABELS[t]}</span>
-              <span className="text-sm text-paper/80">
+              <span className="text-base font-medium text-paper">
                 {sizes[t]} {sizes[t] === 1 ? "player" : "players"}
               </span>
             </motion.button>
@@ -150,14 +150,14 @@ export function ShakeController({
           {phase === "ready" && (
             <motion.div key="ready" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="w-full">
               <p className="font-display text-4xl font-semibold leading-tight">Get a grip.</p>
-              <p className="mt-2 text-paper/80">The host starts the round from the big screen.</p>
+              <p className="mt-2 text-lg text-paper">The host starts the round from the big screen.</p>
               <div className="mx-auto mt-8 max-w-xs rounded-[var(--radius-card)] bg-polaroid/95 p-2">
                 <MotionPermission reason="So your shakes count. Otherwise you'll tap." fallback="No motion sensors here, so you'll tap instead. Tap fast." />
               </div>
               <button
                 type="button"
                 onClick={() => onTeam(team === "a" ? "b" : "a")}
-                className="mt-6 text-sm font-medium text-paper/80 underline underline-offset-4"
+                className="mt-6 text-base font-medium text-paper underline underline-offset-4"
               >
                 Switch to {TEAM_LABELS[team === "a" ? "b" : "a"]}
               </button>
@@ -211,7 +211,7 @@ export function ShakeController({
               <p className="font-display text-6xl font-semibold leading-none">
                 {game?.winner ? (won ? "You won!" : "So close.") : "Dead heat."}
               </p>
-              <p className="mt-3 text-paper/80">{mine} shakes from you. Look up.</p>
+              <p className="mt-3 text-lg text-paper">{mine} shakes from you. Look up.</p>
             </motion.div>
           )}
         </AnimatePresence>

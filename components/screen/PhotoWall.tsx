@@ -94,7 +94,7 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
             className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center"
           >
             <h2 className="font-display text-6xl font-semibold tracking-tight text-paper lg:text-8xl">Toss one in.</h2>
-            <p className="mt-4 text-xl text-paper/60 lg:text-2xl">
+            <p className="mt-4 text-xl text-paper/85 lg:text-2xl">
               Pick a photo on your phone, then swipe it up at the screen.
             </p>
           </motion.div>
@@ -102,7 +102,7 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
       </AnimatePresence>
 
       {/* corner join card so late arrivals can still get in */}
-      <div className="absolute right-5 top-5 flex rotate-[2deg] items-center gap-3 bg-polaroid p-2.5 pr-4 text-ink shadow-[var(--shadow-card)] lg:right-8 lg:top-8">
+      <div className="absolute right-5 top-5 z-[60] flex rotate-[2deg] items-center gap-3 bg-polaroid p-2.5 pr-4 text-ink shadow-[var(--shadow-card)] lg:right-8 lg:top-8">
         <QRCodeSVG value={url} size={160} bgColor="transparent" fgColor="#2B211B" className="h-16 w-16 lg:h-20 lg:w-20" />
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-soft lg:text-xs">Join</p>
@@ -110,9 +110,9 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
         </div>
       </div>
 
-      <div className="absolute left-6 top-6 lg:left-10 lg:top-8">
-        <p className="font-display text-2xl font-semibold text-paper/80 lg:text-3xl">Photo Wall</p>
-        <p className="tabular text-sm text-paper/50 lg:text-base">
+      <div className="absolute left-5 top-5 z-[60] rotate-[-1.5deg] bg-polaroid px-4 py-2 text-ink shadow-[var(--shadow-card)] lg:left-8 lg:top-8">
+        <p className="font-display text-2xl font-semibold lg:text-3xl">Photo Wall</p>
+        <p className="tabular text-base text-ink-soft lg:text-lg">
           {wall.photos.length} {wall.photos.length === 1 ? "photo" : "photos"}
         </p>
       </div>

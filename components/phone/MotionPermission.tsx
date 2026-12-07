@@ -18,15 +18,15 @@ export function MotionPermission({ fallback, reason }: { fallback: string; reaso
         onClick={() => void requestMotionPermission()}
         whileTap={{ scale: 0.97 }}
         transition={spring.press}
-        className="w-full rounded-[var(--radius-card)] border-2 border-dashed border-amber bg-amber/10 px-4 py-3 text-left text-sm font-semibold text-ink"
+        className="w-full rounded-[var(--radius-card)] border-2 border-dashed border-amber bg-amber/10 px-4 py-3 text-left text-base font-semibold text-ink"
       >
         Tap to wake your phone&apos;s senses
-        <span className="block text-xs font-normal text-ink-soft">{reason}</span>
+        <span className="mt-0.5 block text-sm font-normal text-ink-soft">{reason}</span>
       </motion.button>
     );
 
   if (permission === "denied" || permission === "unsupported")
-    return <p className="text-center text-xs text-ink-soft">{fallback}</p>;
+    return <p className="text-center text-sm text-ink-soft">{fallback}</p>;
 
   return null;
 }

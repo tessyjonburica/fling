@@ -37,7 +37,7 @@ export function Join({ onJoin }: { onJoin: (name: string) => void }) {
         enterKeyHint="go"
         placeholder="Your name"
         aria-label="Your name"
-        className="mt-8 h-16 w-full rounded-[var(--radius-card)] border-2 border-paper-deep bg-polaroid px-5 font-hand text-4xl text-ink shadow-[var(--shadow-sm)] outline-none placeholder:text-paper-deep focus:border-amber"
+        className="mt-8 h-16 w-full rounded-[var(--radius-card)] border-2 border-paper-deep bg-polaroid px-5 text-2xl font-semibold text-ink shadow-[var(--shadow-sm)] outline-none placeholder:font-normal placeholder:text-ink-soft/60 focus:border-amber"
       />
 
       <PaperButton type="submit" size="lg" disabled={!trimmed} className="mt-6 w-full">

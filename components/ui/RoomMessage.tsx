@@ -19,7 +19,7 @@ export function RoomMessage({
     >
       <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
       {children && (
-        <p className={`mt-4 max-w-md text-lg ${dark ? "text-paper/70" : "text-ink-soft"}`}>{children}</p>
+        <p className={`mt-4 max-w-md text-lg ${dark ? "text-paper/85" : "text-ink-soft"}`}>{children}</p>
       )}
       {action && (
         <Link

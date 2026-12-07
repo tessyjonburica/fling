@@ -229,42 +229,44 @@ export function PotatoController({
     >
       <AnimatePresence mode="wait">
         {holdingView ? (
-          <motion.div key={key} className="relative flex flex-1 flex-col items-center justify-center" exit={{ opacity: 0 }}>
-            {others.map((o) => (
-              <span
-                key={o.id}
-                className="pointer-events-none absolute max-w-[7rem] truncate rounded-full bg-polaroid px-3 py-1 text-sm font-semibold text-ink shadow-[var(--shadow-card)]"
-                style={{
-                  left: `${50 + o.x * 40}%`,
-                  top: `${50 + o.y * 40}%`,
-                  transform: "translate(-50%, -50%)",
-                }}
-              >
-                {nameOf(o.id)}
-              </span>
-            ))}
-            <p className="pointer-events-none absolute top-4 font-display text-3xl font-semibold text-ink">It&apos;s yours!</p>
-            <motion.div
-              initial={{ y: -500, scaleY: 1.3, scaleX: 0.8 }}
-              animate={{ y: 0, scaleY: 1, scaleX: 1 }}
-              transition={spring.drop}
-            >
-              <motion.div
-                ref={scope}
-                drag={holding}
-                dragSnapToOrigin
-                dragElastic={0.6}
-                onDragEnd={onDragEnd}
-                whileDrag={{ scale: 1.08 }}
-                className="cursor-grab touch-none select-none active:cursor-grabbing"
-                aria-label="The bomb. Swipe it toward someone."
-                role="img"
-              >
-                <Bomb intensity={intensity} size={240} />
-              </motion.div>
-            </motion.div>
-            <p className="pointer-events-none absolute bottom-4 text-center text-ink-soft">
-              Swipe it at someone{permission === "granted" ? ", or flick your wrist" : ""}.
+          <motion.div key={key} className="flex flex-1 flex-col items-center" exit={{ opacity: 0 }}>
+            <p className="pt-3 font-display text-4xl font-semibold text-ink">It&apos;s yours!</p>
+            <p className="mt-1 text-base font-medium text-ink">Get rid of it, fast.</p>
+            {/* the table, seen from your seat: across is up */}
+            <div className="relative my-2 w-full flex-1">
+              {others.map((o) => (
+                <span
+                  key={o.id}
+                  className="pointer-events-none absolute max-w-[7rem] -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-polaroid px-3 py-1 text-base font-semibold text-ink shadow-[var(--shadow-card)]"
+                  style={{ left: `${50 + o.x * 38}%`, top: `${50 + o.y * 42}%` }}
+                >
+                  {nameOf(o.id)}
+                </span>
+              ))}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <motion.div
+                  initial={{ y: -500, scaleY: 1.3, scaleX: 0.8 }}
+                  animate={{ y: 0, scaleY: 1, scaleX: 1 }}
+                  transition={spring.drop}
+                >
+                  <motion.div
+                    ref={scope}
+                    drag={holding}
+                    dragSnapToOrigin
+                    dragElastic={0.6}
+                    onDragEnd={onDragEnd}
+                    whileDrag={{ scale: 1.08 }}
+                    className="cursor-grab touch-none select-none active:cursor-grabbing"
+                    aria-label="The bomb. Swipe it toward someone."
+                    role="img"
+                  >
+                    <Bomb intensity={intensity} size={200} />
+                  </motion.div>
+                </motion.div>
+              </div>
+            </div>
+            <p className="pointer-events-none pb-2 text-center text-lg font-medium text-ink">
+              Swipe it toward a name{permission === "granted" ? ", or flick your wrist" : ""}.
             </p>
           </motion.div>
         ) : (
