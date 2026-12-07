@@ -83,6 +83,6 @@ One channel per room, `room:{code}`. Presence carries `{ id, name, team, device,
 
 1. **Foundation**: scaffold, tokens, fonts, grain, migrations, create/join room, presence lobby with QR ✅
 2. **Photo Wall**: compress + upload + broadcast, swipe + flick, landing animation, scattered collage, download PNG / zip ✅
-3. Shake Battle
+3. **Shake Battle**: team pick, batched ticks, screen-authoritative round, rope physics, winner ✅
 4. Hot Potato
 5. Polish (mode transitions, sound, wake lock, reconnects, iOS permission flow, room clean-up job)
