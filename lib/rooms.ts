@@ -25,3 +25,15 @@ export function joinUrl(code: string): string {
     process.env.NEXT_PUBLIC_APP_URL || (typeof window === "undefined" ? "" : window.location.origin);
   return `${origin.replace(/\/$/, "")}/play/${code}`;
 }
+
+export async function setRoomMode(code: string, mode: Mode, hostSecret: string): Promise<void> {
+  const res = await fetch(`/api/rooms/${code}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json", "x-host-secret": hostSecret },
+    body: JSON.stringify({ mode }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? "Couldn't switch modes");
+  }
+}

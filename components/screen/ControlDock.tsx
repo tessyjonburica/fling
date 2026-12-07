@@ -2,7 +2,7 @@
 
 import { ArrowsIn, ArrowsOut, Check, Copy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MODE_LABELS, MODES, type Mode } from "@/lib/config";
 import { spring } from "@/lib/motion/springs";
 import type { RoomStatus } from "@/lib/realtime/useRoom";
@@ -14,7 +14,24 @@ const HIDE_AFTER_MS = 2800;
  * Host controls, tucked away. Slides up on mouse move / key press / touch and
  * hides again after a few idle seconds (stays while hovered or focused).
  */
-export function ControlDock({ code, mode, status }: { code: string; mode: Mode; status: RoomStatus }) {
+/** Modes that are playable so far; the rest show as "coming soon". */
+const READY: Mode[] = ["lobby", "wall"];
+
+export function ControlDock({
+  code,
+  mode,
+  status,
+  onMode,
+  canSwitch,
+  actions,
+}: {
+  code: string;
+  mode: Mode;
+  status: RoomStatus;
+  onMode: (mode: Mode) => void;
+  canSwitch: boolean;
+  actions?: ReactNode;
+}) {
   const [visible, setVisible] = useState(true);
   const [copied, setCopied] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -85,14 +102,21 @@ export function ControlDock({ code, mode, status }: { code: string; mode: Mode; 
           />
           {MODES.map((m) => {
             const active = m === mode;
-            const ready = m === "lobby";
+            const ready = READY.includes(m) && canSwitch;
             return (
               <button
                 key={m}
                 type="button"
                 disabled={!ready}
+                onClick={() => !active && onMode(m)}
                 aria-pressed={active}
-                title={ready ? MODE_LABELS[m] : `${MODE_LABELS[m]} is coming soon`}
+                title={
+                  !READY.includes(m)
+                    ? `${MODE_LABELS[m]} is coming soon`
+                    : canSwitch
+                      ? MODE_LABELS[m]
+                      : "Only the screen that started this room can switch games"
+                }
                 className={`relative h-10 rounded-full px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:text-ink-soft/50 ${active ? "text-ink" : "text-ink-soft hover:text-ink"}`}
               >
                 {active && (
@@ -107,6 +131,7 @@ export function ControlDock({ code, mode, status }: { code: string; mode: Mode; 
             );
           })}
           <span aria-hidden className="mx-1 h-6 w-px bg-paper-deep" />
+          {actions}
           <button
             type="button"
             onClick={copyLink}

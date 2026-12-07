@@ -3,10 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Join } from "@/components/phone/Join";
+import { PhotoThrower } from "@/components/phone/PhotoThrower";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { MODE_LABELS, type Mode } from "@/lib/config";
 import { getPlayerId, saveName } from "@/lib/identity";
 import { spring } from "@/lib/motion/springs";
+import { useWakeLock } from "@/lib/motion/useWakeLock";
 import type { PresenceMeta } from "@/lib/realtime/events";
 import { useRoom } from "@/lib/realtime/useRoom";
 import type { Room } from "@/lib/rooms";
@@ -32,6 +34,7 @@ function PhoneSession({ room }: { room: Room }) {
   const [self, setSelf] = useState<PresenceMeta | null>(null);
   const [mode, setMode] = useState<Mode>(room.mode);
   const { status, players, screenOnline, send, on } = useRoom(room.code, self);
+  useWakeLock(Boolean(self));
 
   useEffect(() => on("mode:set", (e) => setMode(e.mode)), [on]);
 
@@ -72,6 +75,17 @@ function PhoneSession({ room }: { room: Room }) {
             className="flex flex-1 flex-col"
           >
             <Join onJoin={join} />
+          </motion.div>
+        ) : mode === "wall" ? (
+          <motion.div
+            key="wall"
+            initial={{ x: "60%", opacity: 0, rotate: 3 }}
+            animate={{ x: 0, opacity: 1, rotate: 0 }}
+            exit={{ x: "-60%", opacity: 0, rotate: -3 }}
+            transition={spring.base}
+            className="flex flex-1 flex-col pt-4"
+          >
+            <PhotoThrower roomId={room.id} name={self.name} send={send} />
           </motion.div>
         ) : (
           <motion.section
