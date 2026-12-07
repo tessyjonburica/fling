@@ -78,13 +78,14 @@ export function PotatoController({
       if (!holding) return;
       setThrown(true);
       buzz(15);
+      // Tell the screen first; the fly-off animation is just for show.
+      send("potato:throw", { angle, speed });
       const dist = 900;
       await animate(
         scope.current,
         { x: Math.sin(angle) * dist, y: -Math.cos(angle) * dist, rotate: angle > 0 ? 200 : -200, scale: 0.6 },
         { type: "spring", stiffness: 120, damping: 18, velocity: speed / 100 },
       );
-      send("potato:throw", { angle, speed });
       // If the screen didn't take it (cooldown, race), put the bomb back.
       if (restoreTimer.current) clearTimeout(restoreTimer.current);
       restoreTimer.current = setTimeout(() => {
