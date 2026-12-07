@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Join } from "@/components/phone/Join";
 import { PhotoThrower } from "@/components/phone/PhotoThrower";
+import { PotatoController } from "@/components/phone/PotatoController";
 import { ShakeController } from "@/components/phone/ShakeController";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { MODE_LABELS, type Mode } from "@/lib/config";
@@ -104,6 +105,17 @@ function PhoneSession({ room }: { room: Room }) {
               send={send}
               on={on}
             />
+          </motion.div>
+        ) : mode === "potato" ? (
+          <motion.div
+            key="potato"
+            initial={{ x: "60%", opacity: 0, rotate: 3 }}
+            animate={{ x: 0, opacity: 1, rotate: 0 }}
+            exit={{ x: "-60%", opacity: 0, rotate: -3 }}
+            transition={spring.base}
+            className="flex flex-1 flex-col pt-4"
+          >
+            <PotatoController self={self} players={players} send={send} on={on} />
           </motion.div>
         ) : (
           <motion.section

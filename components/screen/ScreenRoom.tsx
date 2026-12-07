@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ControlDock } from "@/components/screen/ControlDock";
 import { Lobby } from "@/components/screen/Lobby";
 import { PhotoWall, useWall } from "@/components/screen/PhotoWall";
+import { PotatoSpectator, usePotatoGame } from "@/components/screen/PotatoSpectator";
 import { ShakeBattle, useShakeGame } from "@/components/screen/ShakeBattle";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { type Mode } from "@/lib/config";
@@ -61,18 +62,21 @@ function LiveScreen({ room }: { room: Room }) {
   const { status, players, send, on } = useRoom(room.code, self);
   const wall = useWall(room.code, on, mode === "wall");
   const shake = useShakeGame(on, send, players, mode === "shake");
+  const potato = usePotatoGame(on, send, players, mode === "potato");
   useWakeLock();
 
   // The screen is the source of truth: whenever a phone (re)connects and
   // asks, tell it what's going on.
   const currentShake = shake.current;
+  const currentPotato = potato.current;
   useEffect(
     () =>
       on("state:request", () => {
         send("mode:set", { mode });
         if (mode === "shake") send("shake:state", currentShake());
+        if (mode === "potato") send("potato:state", currentPotato());
       }),
-    [on, send, mode, currentShake],
+    [on, send, mode, currentShake, currentPotato],
   );
 
   const switchMode = useCallback(
@@ -131,6 +135,14 @@ function LiveScreen({ room }: { room: Room }) {
             <PhotoWall code={room.code} wall={wall} />
           ) : mode === "shake" ? (
             <ShakeBattle state={shake.state} players={players} onStart={shake.start} canStart={Boolean(hostSecret)} />
+          ) : mode === "potato" ? (
+            <PotatoSpectator
+              view={potato.view}
+              players={players}
+              nameOf={potato.nameOf}
+              onStart={potato.start}
+              canStart={Boolean(hostSecret)}
+            />
           ) : (
             <Lobby code={room.code} players={players} />
           )}

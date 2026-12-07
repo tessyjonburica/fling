@@ -72,6 +72,7 @@ export const roomEventSchema = z.discriminatedUnion("type", [
     ...base,
     phase: z.enum(["waiting", "live", "exploded", "done"]),
     holder: id.nullable(),
+    seats: z.array(id).optional(),
     alive: z.array(id),
     out: z.array(id),
     intensity: z.number().min(0).max(1).optional(),
