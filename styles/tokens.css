@@ -1,0 +1,28 @@
+/* "Lamp-lit lounge" design tokens. Components read these, never raw hex. */
+:root {
+  --paper: #f4ecdd;
+  --paper-deep: #e8dcc4;
+  --ink: #2b211b;
+  --ink-soft: #6b5a4c;
+  --amber: #e8a13a;
+  --terracotta: #c2573a;
+  --sage: #7c8f6a;
+  --wood: #8a5a3b;
+  --shadow: 43 28 18; /* rgb triplet for warm shadows */
+
+  /* Big-screen (dark) variant */
+  --night: #1e1712;
+  --night-soft: #2a2019;
+  --cork: #b98d5f;
+
+  --polaroid: #fbf7ef;
+
+  --shadow-sm: 0 1px 2px rgba(var(--shadow), 0.2);
+  --shadow-card: 0 1px 2px rgba(var(--shadow), 0.2), 0 12px 30px -8px rgba(var(--shadow), 0.35);
+  --shadow-lift: 0 2px 4px rgba(var(--shadow), 0.2), 0 24px 48px -12px rgba(var(--shadow), 0.45);
+
+  --radius-card: 14px;
+  --radius-button: 999px;
+
+  --grain-opacity: 0.06;
+}

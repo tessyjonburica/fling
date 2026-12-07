@@ -1,0 +1,27 @@
+"use client";
+
+import { type Mode } from "@/lib/config";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+
+export type Room = { id: string; code: string; mode: Mode; expires_at: string };
+
+/** Looks up a live room by code through the `get_room` RPC (anon-safe). */
+export async function fetchRoom(code: string): Promise<Room | null> {
+  const { data, error } = await getBrowserSupabase().rpc("get_room", { p_code: code });
+  if (error) throw error;
+  const rows = (data ?? []) as Room[];
+  return rows[0] ?? null;
+}
+
+export async function createRoom(): Promise<{ code: string; hostSecret: string }> {
+  const res = await fetch("/api/rooms", { method: "POST" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? "Couldn't start a room");
+  return body;
+}
+
+export function joinUrl(code: string): string {
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL || (typeof window === "undefined" ? "" : window.location.origin);
+  return `${origin.replace(/\/$/, "")}/play/${code}`;
+}

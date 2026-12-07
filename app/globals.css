@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-amber: var(--amber);
+  --color-terracotta: var(--terracotta);
+  --color-sage: var(--sage);
+  --color-wood: var(--wood);
+  --color-night: var(--night);
+  --color-night-soft: var(--night-soft);
+  --color-cork: var(--cork);
+  --color-polaroid: var(--polaroid);
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Fraunces at its softest and wonkiest. */
+.font-display {
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Big screen: warm dark room with a lamp pool. */
+.night {
+  background-color: var(--night);
+  background-image: radial-gradient(
+    ellipse 60% 55% at 50% 42%,
+    rgba(232, 161, 58, 0.16),
+    rgba(232, 161, 58, 0.05) 45%,
+    transparent 75%
+  );
+  color: var(--paper);
+}
+
+@keyframes lamp-flicker {
+  0%, 100% { opacity: 1; }
+  47% { opacity: 1; }
+  48% { opacity: 0.94; }
+  50% { opacity: 1; }
+  82% { opacity: 0.97; }
+}
+
+.lamp-flicker {
+  animation: lamp-flicker 9s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-flicker { animation: none; }
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--ink);
+}

@@ -1,0 +1,24 @@
+/**
+ * The app's display name. It's a placeholder until a final name is picked,
+ * so every visible mention of it reads from here.
+ */
+export const APP_NAME = "Fling";
+
+/** Lowercase, URL/storage-safe version of the name (localStorage keys etc). */
+export const APP_SLUG = APP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+/** Letters only, minus the ambiguous O and I (digits are excluded entirely). */
+export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const ROOM_CODE_LENGTH = 4;
+
+export const MODES = ["lobby", "wall", "shake", "potato"] as const;
+export type Mode = (typeof MODES)[number];
+
+export const MODE_LABELS: Record<Mode, string> = {
+  lobby: "Lobby",
+  wall: "Photo Wall",
+  shake: "Shake Battle",
+  potato: "Hot Potato",
+};
+
+export const MAX_NAME_LENGTH = 20;
