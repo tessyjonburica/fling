@@ -16,6 +16,7 @@ Next.js (App Router, Cache Components) + TypeScript · Motion (Framer Motion) ·
 | `/screen/[code]` | Big screen: lobby, host controls, active mode |
 | `/play/[code]` | Phone: join with a name, then the active mode's controller |
 | `POST /api/rooms` | Creates a room with the service role key and returns `{ code, hostSecret }` |
+| `PATCH /api/rooms/[code]` | Host-only mode switch (`x-host-secret` header) |
 
 ## Getting started
 
@@ -80,8 +81,8 @@ One channel per room, `room:{code}`. Presence carries `{ id, name, team, device,
 
 ## Milestones
 
-1. **Foundation**: scaffold, tokens, fonts, grain, migrations, create/join room, presence lobby with QR ← *done*
-2. Photo Wall
+1. **Foundation**: scaffold, tokens, fonts, grain, migrations, create/join room, presence lobby with QR ✅
+2. **Photo Wall**: compress + upload + broadcast, swipe + flick, landing animation, scattered collage, download PNG / zip ✅
 3. Shake Battle
 4. Hot Potato
 5. Polish (mode transitions, sound, wake lock, reconnects, iOS permission flow, room clean-up job)
