@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionPermission } from "@/components/phone/MotionPermission";
 import { TEAM_COLORS, TEAM_LABELS } from "@/lib/config";
@@ -38,6 +38,7 @@ export function ShakeController({
   const phaseRef = useRef<string>("ready");
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const permission = useMotionPermission();
+  const reduced = useReducedMotion();
   const team = self.team;
   const phase = game?.phase ?? "ready";
   const live = phase === "live";
@@ -70,9 +71,9 @@ export function ShakeController({
     recent.current.push(now);
     pending.current += 1;
     setMine((m) => m + 1);
-    void animate(scope.current, { x: [0, -7, 6, -3, 0], rotate: [0, -0.6, 0.5, 0] }, { duration: 0.2 });
+    if (!reduced) void animate(scope.current, { x: [0, -7, 6, -3, 0], rotate: [0, -0.6, 0.5, 0] }, { duration: 0.2 });
     buzz(8);
-  }, [live, team, animate, scope]);
+  }, [live, team, animate, scope, reduced]);
 
   useShake(live && permission === "granted", registerShake);
 

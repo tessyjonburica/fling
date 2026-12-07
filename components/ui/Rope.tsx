@@ -1,6 +1,6 @@
 "use client";
 
-import { useAnimationFrame, useMotionValue, useSpring } from "motion/react";
+import { useAnimationFrame, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useId, useRef } from "react";
 
 const W = 1600;
@@ -21,6 +21,7 @@ export function Rope({ pos, intensity, snapped }: { pos: number; intensity: numb
   const shadowRef = useRef<SVGPathElement>(null);
   const outlineRef = useRef<SVGPathElement>(null);
   const knotRef = useRef<SVGGElement>(null);
+  const calm = useReducedMotion() ? 0 : 1;
 
   useEffect(() => {
     target.set(pos * TRAVEL);
@@ -32,8 +33,8 @@ export function Rope({ pos, intensity, snapped }: { pos: number; intensity: numb
   useAnimationFrame((t) => {
     const o = offset.get();
     const i = intensityMv.get();
-    const sag = 14 + i * 46 + Math.sin(t / 55) * i * 12;
-    const wob = Math.sin(t / 37) * i * 9;
+    const sag = 14 + i * 46 + Math.sin(t / 55) * i * 12 * calm;
+    const wob = Math.sin(t / 37) * i * 9 * calm;
     const d = `M ${-900 + o} ${MID} L ${-200 + o} ${MID} Q ${W / 4 + o} ${MID + sag * 0.6 + wob} ${W / 2 + o} ${MID + sag} T ${W + 200 + o} ${MID} L ${W + 900 + o} ${MID}`;
     pathRef.current?.setAttribute("d", d);
     outlineRef.current?.setAttribute("d", d);

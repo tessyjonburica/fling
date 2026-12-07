@@ -6,6 +6,7 @@ import { Join } from "@/components/phone/Join";
 import { PhotoThrower } from "@/components/phone/PhotoThrower";
 import { PotatoController } from "@/components/phone/PotatoController";
 import { ShakeController } from "@/components/phone/ShakeController";
+import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { MODE_LABELS, type Mode } from "@/lib/config";
 import { getPlayerId, saveName } from "@/lib/identity";
@@ -68,6 +69,7 @@ function PhoneSession({ room }: { room: Room }) {
         )}
       </header>
 
+      {self && <ConnectionBanner status={status} />}
       <AnimatePresence mode="wait">
         {!self ? (
           <motion.div

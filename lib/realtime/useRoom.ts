@@ -13,6 +13,9 @@ import {
   type RoomEventType,
 } from "./events";
 
+const RETRY_MS = 6000;
+const LONG_SLEEP_MS = 20000;
+
 export type RoomStatus = "connecting" | "live" | "error";
 
 type Handler = (event: never) => void;
@@ -29,6 +32,8 @@ export function useRoom(code: string, self: PresenceMeta | null) {
   const handlersRef = useRef(new Map<RoomEventType, Set<Handler>>());
   const selfRef = useRef(self);
   const liveRef = useRef(false);
+  // Bumped to tear down and rebuild the channel (e.g. after a phone wakes up).
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     selfRef.current = self;
@@ -41,6 +46,8 @@ export function useRoom(code: string, self: PresenceMeta | null) {
   useEffect(() => {
     if (!selfId) return;
     const supabase = getBrowserSupabase();
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let down = false;
     const channel = supabase.channel(`room:${code}`, {
       config: { presence: { key: selfId }, broadcast: { self: false } },
     });
@@ -66,24 +73,51 @@ export function useRoom(code: string, self: PresenceMeta | null) {
     channel.subscribe(async (s) => {
       if (s === "SUBSCRIBED") {
         liveRef.current = true;
+        down = false;
         setStatus("live");
         if (selfRef.current) await channel.track(selfRef.current);
       } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") {
         liveRef.current = false;
+        down = true;
         setStatus("error");
+        // supabase-js retries on its own; if that stalls, start fresh.
+        if (!retryTimer) retryTimer = setTimeout(() => !liveRef.current && setAttempt((a) => a + 1), RETRY_MS);
       } else if (s === "CLOSED") {
         liveRef.current = false;
+        down = true;
         setStatus("connecting");
       }
     });
 
     channelRef.current = channel;
+    // Phones drop sockets when locked or backgrounded. When the page comes
+    // back (or the network returns) and we're not live, rebuild right away.
+    // A long sleep can leave a socket that looks open but is dead, so rebuild
+    // after one too.
+    let hiddenAt = 0;
+    const wake = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      const slept = hiddenAt > 0 && Date.now() - hiddenAt > LONG_SLEEP_MS;
+      hiddenAt = 0;
+      if (down || slept) setAttempt((a) => a + 1);
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    window.addEventListener("focus", wake);
+
     return () => {
+      if (retryTimer) clearTimeout(retryTimer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      window.removeEventListener("focus", wake);
       liveRef.current = false;
       channelRef.current = null;
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
-  }, [code, selfId]);
+  }, [code, selfId, attempt]);
 
   // Re-track when name/team changes, without reconnecting.
   useEffect(() => {

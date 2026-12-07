@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowsIn, ArrowsOut, Check, Copy } from "@phosphor-icons/react";
+import { ArrowsIn, ArrowsOut, Check, Copy, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MODE_LABELS, MODES, type Mode } from "@/lib/config";
 import { spring } from "@/lib/motion/springs";
 import type { RoomStatus } from "@/lib/realtime/useRoom";
 import { joinUrl } from "@/lib/rooms";
+import { setSoundEnabled } from "@/lib/sound";
+import { useSoundEnabled } from "@/lib/use-sound";
 
 const HIDE_AFTER_MS = 2800;
 
@@ -35,6 +37,7 @@ export function ControlDock({
   const [visible, setVisible] = useState(true);
   const [copied, setCopied] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const soundOn = useSoundEnabled();
   const pinned = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -140,6 +143,16 @@ export function ControlDock({
           >
             {copied ? <Check size={20} weight="bold" /> : <Copy size={20} />}
             <span className="sr-only">Copy join link</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSoundEnabled(!soundOn)}
+            title={soundOn ? "Mute sounds" : "Turn sounds on"}
+            aria-pressed={soundOn}
+            className="grid h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-paper-deep hover:text-ink"
+          >
+            {soundOn ? <SpeakerHigh size={20} /> : <SpeakerSlash size={20} />}
+            <span className="sr-only">{soundOn ? "Mute sounds" : "Turn sounds on"}</span>
           </button>
           <button
             type="button"

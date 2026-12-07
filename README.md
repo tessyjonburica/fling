@@ -31,6 +31,7 @@ npm run dev
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon / publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Used by route handlers. Never prefix with `NEXT_PUBLIC_` |
+| `CRON_SECRET` | **Server only.** Any long random string. Vercel Cron sends it to `/api/cron/cleanup` |
 | `NEXT_PUBLIC_APP_URL` | Base URL for the QR join link. Optional; defaults to the current origin |
 
 ### Database
@@ -85,4 +86,14 @@ One channel per room, `room:{code}`. Presence carries `{ id, name, team, device,
 2. **Photo Wall**: compress + upload + broadcast, swipe + flick, landing animation, scattered collage, download PNG / zip ✅
 3. **Shake Battle**: team pick, batched ticks, screen-authoritative round, rope physics, winner ✅
 4. **Hot Potato**: seats round a table, swipe or flick to throw, hidden fuse on the screen, eliminations, last one standing ✅
-5. Polish (mode transitions, sound, wake lock, reconnects, iOS permission flow, room clean-up job)
+5. **Polish**: sound kit with a mute toggle, reconnect on wake / network return with a banner, reduced-motion pass, error and 404 pages, daily room clean-up ✅
+
+## Housekeeping
+
+Rooms expire after 24 hours. A Vercel Cron job (`vercel.json`, daily at 04:17 UTC) calls `/api/cron/cleanup`, which deletes rooms that expired more than 6 hours ago, their photo files in the `wall` bucket and their `wall_photos` rows. Run it by hand with:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://<your-app>/api/cron/cleanup
+```
+
+Sounds are synthesized with Web Audio (no audio files) and only play on the big screen. The host mutes them from the dock.

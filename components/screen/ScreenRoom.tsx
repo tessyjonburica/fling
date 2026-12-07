@@ -8,12 +8,14 @@ import { Lobby } from "@/components/screen/Lobby";
 import { PhotoWall, useWall } from "@/components/screen/PhotoWall";
 import { PotatoSpectator, usePotatoGame } from "@/components/screen/PotatoSpectator";
 import { ShakeBattle, useShakeGame } from "@/components/screen/ShakeBattle";
+import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { type Mode } from "@/lib/config";
 import { getHostSecret } from "@/lib/identity";
 import { downloadAllPhotos, downloadCollage } from "@/lib/image/collage";
 import { spring } from "@/lib/motion/springs";
 import { useWakeLock } from "@/lib/motion/useWakeLock";
+import { useAudioUnlock, useSoundOnChange } from "@/lib/use-sound";
 import type { PresenceMeta } from "@/lib/realtime/events";
 import { useRoom } from "@/lib/realtime/useRoom";
 import { setRoomMode, type Room } from "@/lib/rooms";
@@ -64,6 +66,30 @@ function LiveScreen({ room }: { room: Room }) {
   const shake = useShakeGame(on, send, players, mode === "shake");
   const potato = usePotatoGame(on, send, players, mode === "potato");
   useWakeLock();
+  useAudioUnlock();
+
+  // Sounds follow the game state (the screen is the only one that plays them).
+  useSoundOnChange(players.length, (a, b) => (b > a ? "pop" : null));
+  useSoundOnChange(mode === "wall" ? wall.photos.length : -1, (a, b) => (a >= 0 && b === a + 1 ? "thud" : null));
+  const sh = shake.state;
+  const shakeKey =
+    mode !== "shake"
+      ? "off"
+      : sh.phase === "countdown" && sh.countdownEndsAt && sh.lastTick
+        ? `c${Math.ceil((sh.countdownEndsAt - sh.lastTick) / 1000)}`
+        : `${sh.phase}:${sh.winner ?? ""}`;
+  useSoundOnChange(shakeKey, (_, k) =>
+    k.startsWith("c") ? "tick" : k === "live:" ? "go" : k.startsWith("done:") && k !== "done:" ? "cheer" : null,
+  );
+  const pv = potato.view;
+  const potatoKey = mode !== "potato" ? "off" : `${pv.phase}:${pv.phase === "live" ? pv.holder : (pv.out.at(-1) ?? "")}`;
+  useSoundOnChange(potatoKey, (a, b) => {
+    if (b.startsWith("exploded")) return "boom";
+    if (b.startsWith("done")) return "cheer";
+    if (b.startsWith("live") && a.startsWith("live")) return "whoosh";
+    if (b.startsWith("live")) return "go";
+    return null;
+  });
 
   // The screen is the source of truth: whenever a phone (re)connects and
   // asks, tell it what's going on.
@@ -149,6 +175,7 @@ function LiveScreen({ room }: { room: Room }) {
         </motion.div>
       </AnimatePresence>
 
+      <ConnectionBanner status={status} />
       <ControlDock
         code={room.code}
         mode={mode}

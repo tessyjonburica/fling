@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
 const COLORS = ["var(--polaroid)", "var(--paper-deep)", "var(--amber)", "var(--terracotta)", "var(--sage)", "var(--wood)"];
@@ -9,6 +9,7 @@ type Scrap = { x: number; w: number; h: number; color: string; delay: number; du
 
 /** Torn paper scraps tumbling down. Not rainbow dots. */
 export function PaperConfetti({ count = 70, colors = COLORS }: { count?: number; colors?: string[] }) {
+  const reduced = useReducedMotion();
   const [scraps] = useState<Scrap[]>(() =>
     Array.from({ length: count }, () => ({
       x: Math.random() * 100,
@@ -21,6 +22,8 @@ export function PaperConfetti({ count = 70, colors = COLORS }: { count?: number;
       sway: (Math.random() - 0.5) * 160,
     })),
   );
+  // Falling scraps are pure motion; skip them for reduced motion.
+  if (reduced) return null;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
       {scraps.map((s, i) => (

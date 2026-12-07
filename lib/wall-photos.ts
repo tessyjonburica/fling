@@ -2,7 +2,8 @@
 
 import { getBrowserSupabase } from "@/lib/supabase/client";
 
-export const WALL_BUCKET = "wall";
+export { WALL_BUCKET } from "@/lib/config";
+import { WALL_BUCKET } from "@/lib/config";
 
 export type WallPhoto = {
   id: string;

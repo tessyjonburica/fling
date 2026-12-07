@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useAnimate, type PanInfo } from "motion/react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionPermission } from "@/components/phone/MotionPermission";
 import { Bomb } from "@/components/ui/Bomb";
@@ -37,6 +37,7 @@ export function PotatoController({
   const restoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const permission = useMotionPermission();
+  const reduced = useReducedMotion();
   const me = self.id;
 
   useEffect(
@@ -81,11 +82,13 @@ export function PotatoController({
       // Tell the screen first; the fly-off animation is just for show.
       send("potato:throw", { angle, speed });
       const dist = 900;
-      await animate(
-        scope.current,
-        { x: Math.sin(angle) * dist, y: -Math.cos(angle) * dist, rotate: angle > 0 ? 200 : -200, scale: 0.6 },
-        { type: "spring", stiffness: 120, damping: 18, velocity: speed / 100 },
-      );
+      if (reduced) await animate(scope.current, { opacity: 0 }, { duration: 0.2 });
+      else
+        await animate(
+          scope.current,
+          { x: Math.sin(angle) * dist, y: -Math.cos(angle) * dist, rotate: angle > 0 ? 200 : -200, scale: 0.6 },
+          { type: "spring", stiffness: 120, damping: 18, velocity: speed / 100 },
+        );
       // If the screen didn't take it (cooldown, race), put the bomb back.
       if (restoreTimer.current) clearTimeout(restoreTimer.current);
       restoreTimer.current = setTimeout(() => {
@@ -95,7 +98,7 @@ export function PotatoController({
         }
       }, RESTORE_MS);
     },
-    [holding, animate, scope, send, me],
+    [holding, animate, scope, send, me, reduced],
   );
 
   function onDragEnd(_: unknown, info: PanInfo) {

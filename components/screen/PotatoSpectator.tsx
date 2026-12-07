@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bomb } from "@/components/ui/Bomb";
 import { PaperButton } from "@/components/ui/PaperButton";
@@ -321,6 +321,7 @@ function Avatar({ name, color, hot = false, sooty = false }: { name: string; col
 
 /** Puff of paper confetti and soot from the explosion point. */
 function Burst({ x, y }: { x: number; y: number }) {
+  const reduced = useReducedMotion();
   const [bits] = useState(() =>
     Array.from({ length: 46 }, (_, i) => {
       const a = Math.random() * Math.PI * 2;
@@ -336,6 +337,7 @@ function Burst({ x, y }: { x: number; y: number }) {
       };
     }),
   );
+  if (reduced) return null;
   return (
     <div aria-hidden className="pointer-events-none absolute z-20" style={{ left: `${x}%`, top: `${y}%` }}>
       {bits.map((b, i) => (
