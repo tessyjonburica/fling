@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Join } from "@/components/phone/Join";
 import { PhotoThrower } from "@/components/phone/PhotoThrower";
+import { ShakeController } from "@/components/phone/ShakeController";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { MODE_LABELS, type Mode } from "@/lib/config";
 import { getPlayerId, saveName } from "@/lib/identity";
@@ -86,6 +87,23 @@ function PhoneSession({ room }: { room: Room }) {
             className="flex flex-1 flex-col pt-4"
           >
             <PhotoThrower roomId={room.id} name={self.name} send={send} />
+          </motion.div>
+        ) : mode === "shake" ? (
+          <motion.div
+            key="shake"
+            initial={{ x: "60%", opacity: 0, rotate: 3 }}
+            animate={{ x: 0, opacity: 1, rotate: 0 }}
+            exit={{ x: "-60%", opacity: 0, rotate: -3 }}
+            transition={spring.base}
+            className="flex flex-1 flex-col pt-4"
+          >
+            <ShakeController
+              self={self}
+              players={players}
+              onTeam={(team) => setSelf((s) => (s ? { ...s, team } : s))}
+              send={send}
+              on={on}
+            />
           </motion.div>
         ) : (
           <motion.section

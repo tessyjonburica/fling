@@ -172,7 +172,7 @@ export function PhotoThrower({
                 maxLength={60}
                 className="h-12 w-full rounded-[var(--radius-card)] border-2 border-paper-deep bg-polaroid px-4 font-hand text-2xl text-ink outline-none placeholder:font-sans placeholder:text-base placeholder:text-ink-soft/50 focus:border-amber"
               />
-              <MotionPermission fallback="Swipe up works great. Flicking needs motion access." />
+              <MotionPermission reason="So you can flick, not just swipe." fallback="Swipe up works great. Flicking needs motion access." />
               <button type="button" onClick={again} className="text-sm font-medium text-ink-soft underline underline-offset-4">
                 Pick a different one
               </button>

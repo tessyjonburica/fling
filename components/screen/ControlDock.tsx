@@ -15,7 +15,7 @@ const HIDE_AFTER_MS = 2800;
  * hides again after a few idle seconds (stays while hovered or focused).
  */
 /** Modes that are playable so far; the rest show as "coming soon". */
-const READY: Mode[] = ["lobby", "wall"];
+const READY: Mode[] = ["lobby", "wall", "shake"];
 
 export function ControlDock({
   code,

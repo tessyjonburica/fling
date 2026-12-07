@@ -22,3 +22,6 @@ export const MODE_LABELS: Record<Mode, string> = {
 };
 
 export const MAX_NAME_LENGTH = 20;
+
+export const TEAM_LABELS = { a: "Terracotta", b: "Sage" } as const;
+export const TEAM_COLORS = { a: "var(--terracotta)", b: "var(--sage)" } as const;

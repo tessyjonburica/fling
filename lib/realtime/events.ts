@@ -50,7 +50,9 @@ export const roomEventSchema = z.discriminatedUnion("type", [
     phase: z.enum(["ready", "countdown", "live", "done"]),
     ropePos: z.number().min(-1).max(1),
     scores: z.object({ a: z.number().min(0), b: z.number().min(0) }),
+    countdownEndsAt: z.number().optional(),
     endsAt: z.number().optional(),
+    intensity: z.number().min(0).max(1).optional(),
     winner: teamSchema.nullish(),
   }),
 

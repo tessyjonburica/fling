@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ControlDock } from "@/components/screen/ControlDock";
 import { Lobby } from "@/components/screen/Lobby";
 import { PhotoWall, useWall } from "@/components/screen/PhotoWall";
+import { ShakeBattle, useShakeGame } from "@/components/screen/ShakeBattle";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { type Mode } from "@/lib/config";
 import { getHostSecret } from "@/lib/identity";
@@ -59,11 +60,20 @@ function LiveScreen({ room }: { room: Room }) {
   const [busy, setBusy] = useState<null | "collage" | "zip">(null);
   const { status, players, send, on } = useRoom(room.code, self);
   const wall = useWall(room.code, on, mode === "wall");
+  const shake = useShakeGame(on, send, players, mode === "shake");
   useWakeLock();
 
   // The screen is the source of truth: whenever a phone (re)connects and
   // asks, tell it what's going on.
-  useEffect(() => on("state:request", () => send("mode:set", { mode })), [on, send, mode]);
+  const currentShake = shake.current;
+  useEffect(
+    () =>
+      on("state:request", () => {
+        send("mode:set", { mode });
+        if (mode === "shake") send("shake:state", currentShake());
+      }),
+    [on, send, mode, currentShake],
+  );
 
   const switchMode = useCallback(
     async (next: Mode) => {
@@ -119,6 +129,8 @@ function LiveScreen({ room }: { room: Room }) {
         >
           {mode === "wall" ? (
             <PhotoWall code={room.code} wall={wall} />
+          ) : mode === "shake" ? (
+            <ShakeBattle state={shake.state} players={players} onStart={shake.start} canStart={Boolean(hostSecret)} />
           ) : (
             <Lobby code={room.code} players={players} />
           )}

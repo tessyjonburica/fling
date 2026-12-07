@@ -8,7 +8,7 @@ import { spring } from "@/lib/motion/springs";
  * iOS only lets a page read motion sensors after a tap. Shows a small,
  * friendly prompt when that tap is needed; says what still works if denied.
  */
-export function MotionPermission({ fallback }: { fallback: string }) {
+export function MotionPermission({ fallback, reason }: { fallback: string; reason: string }) {
   const permission = useMotionPermission();
 
   if (permission === "needs-tap")
@@ -21,7 +21,7 @@ export function MotionPermission({ fallback }: { fallback: string }) {
         className="w-full rounded-[var(--radius-card)] border-2 border-dashed border-amber bg-amber/10 px-4 py-3 text-left text-sm font-semibold text-ink"
       >
         Tap to wake your phone&apos;s senses
-        <span className="block text-xs font-normal text-ink-soft">So you can flick, not just swipe.</span>
+        <span className="block text-xs font-normal text-ink-soft">{reason}</span>
       </motion.button>
     );
 
