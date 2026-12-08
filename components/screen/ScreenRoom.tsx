@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadSimple, FileZip } from "@phosphor-icons/react";
+import { DownloadSimple } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { ControlDock } from "@/components/screen/ControlDock";
@@ -12,7 +12,7 @@ import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { type Mode } from "@/lib/config";
 import { getHostSecret } from "@/lib/identity";
-import { downloadAllPhotos, downloadCollage } from "@/lib/image/collage";
+import { downloadCollage } from "@/lib/image/collage";
 import { spring } from "@/lib/motion/springs";
 import { useWakeLock } from "@/lib/motion/useWakeLock";
 import { useAudioUnlock, useSoundOnChange } from "@/lib/use-sound";
@@ -60,7 +60,7 @@ function LiveScreen({ room }: { room: Room }) {
   const [hostSecret] = useState(() => getHostSecret(room.code));
   const [mode, setMode] = useState<Mode>(room.mode);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState<null | "collage" | "zip">(null);
+  const [busy, setBusy] = useState<null | "collage">(null);
   const { status, players, send, on } = useRoom(room.code, self);
   const wall = useWall(room.code, on, mode === "wall");
   const shake = useShakeGame(on, send, players, mode === "shake");
@@ -123,11 +123,10 @@ function LiveScreen({ room }: { room: Room }) {
     [hostSecret, mode, room.code, send],
   );
 
-  async function run(kind: "collage" | "zip") {
+  async function run(kind: "collage") {
     setBusy(kind);
     try {
-      if (kind === "collage") await downloadCollage(room.code, wall.photos);
-      else await downloadAllPhotos(room.code, wall.photos);
+      await downloadCollage(room.code, wall.photos);
     } finally {
       setBusy(null);
     }
@@ -135,14 +134,9 @@ function LiveScreen({ room }: { room: Room }) {
 
   const wallActions =
     mode === "wall" && wall.photos.length > 0 ? (
-      <>
-        <DockAction onClick={() => run("collage")} disabled={busy !== null} label="Download collage">
-          <DownloadSimple size={20} />
-        </DockAction>
-        <DockAction onClick={() => run("zip")} disabled={busy !== null} label="Download all photos">
-          <FileZip size={20} />
-        </DockAction>
-      </>
+      <DockAction onClick={() => run("collage")} disabled={busy !== null} label="Download collage">
+        <DownloadSimple size={20} />
+      </DockAction>
     ) : null;
 
   return (

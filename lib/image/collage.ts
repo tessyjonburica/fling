@@ -1,6 +1,5 @@
 "use client";
 
-import { zipSync } from "fflate";
 import { APP_NAME, APP_SLUG } from "@/lib/config";
 import { bestLayout, FRAME_PAD, gentleTilt } from "@/lib/game/collage-layout";
 import type { WallPhoto } from "@/lib/wall-photos";
@@ -301,27 +300,4 @@ export async function downloadCollage(code: string, photos: WallPhoto[]) {
 
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
   if (blob) download(blob, `${stamp(code)}-collage.png`);
-}
-
-/** Zip every original photo (as uploaded) and save it. */
-export async function downloadAllPhotos(code: string, photos: WallPhoto[]) {
-  const files: Record<string, Uint8Array> = {};
-  const used = new Map<string, number>();
-  await Promise.all(
-    photos.map(async (p) => {
-      try {
-        const res = await fetch(p.url, { mode: "cors" });
-        if (!res.ok) return;
-        const base = p.name.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-|-$/g, "") || "photo";
-        const n = (used.get(base) ?? 0) + 1;
-        used.set(base, n);
-        files[`${base}-${n}.jpg`] = new Uint8Array(await res.arrayBuffer());
-      } catch {
-        // skip ones that fail
-      }
-    }),
-  );
-  // JPEGs don't compress further; store only.
-  const zipped = zipSync(files, { level: 0 });
-  download(new Blob([zipped as BlobPart], { type: "application/zip" }), `${stamp(code)}-photos.zip`);
 }

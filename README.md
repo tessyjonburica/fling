@@ -83,7 +83,7 @@ One channel per room, `room:{code}`. Presence carries `{ id, name, team, device,
 ## Milestones
 
 1. **Foundation**: scaffold, tokens, fonts, grain, migrations, create/join room, presence lobby with QR ✅
-2. **Photo Wall**: compress + upload + broadcast, swipe + flick, landing animation, scattered collage, download PNG / zip ✅
+2. **Photo Wall**: compress + upload + broadcast, swipe + flick, landing animation, scattered collage, download collage PNG ✅
 3. **Shake Battle**: team pick, batched ticks, screen-authoritative round, rope physics, winner ✅
 4. **Hot Potato**: seats round a table, swipe or flick to throw, hidden fuse on the screen, eliminations, last one standing ✅
 5. **Polish**: sound kit with a mute toggle, reconnect on wake / network return with a banner, reduced-motion pass, error and 404 pages, daily room clean-up ✅
