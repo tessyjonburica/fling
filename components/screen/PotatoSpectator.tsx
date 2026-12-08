@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Doodle, DoodleLayer } from "@/components/doodles/Doodles";
 import { Bomb } from "@/components/ui/Bomb";
 import { PaperButton } from "@/components/ui/PaperButton";
 import { PaperConfetti } from "@/components/ui/PaperConfetti";
@@ -169,6 +170,12 @@ export function PotatoSpectator({
         )}
       </header>
 
+      <DoodleLayer
+        spots={[
+          { kind: "lamp", className: "left-[2%] top-[18%] w-[clamp(70px,6.5vw,124px)]" },
+          { kind: "plant", className: "right-[2.5%] top-[20%] w-[clamp(70px,6.5vw,124px)]" },
+        ]}
+      />
       {/* stage: seats sit inside an inset box so name tags never hit the header or the shelf */}
       <motion.div
         className="relative min-h-0 flex-1"
@@ -235,7 +242,8 @@ export function PotatoSpectator({
       </AnimatePresence>
 
       {/* out shelf */}
-      <div className="relative z-10 flex h-20 shrink-0 items-center gap-3 overflow-x-auto border-t-[8px] border-[#5E3D22] bg-[#3B2A1E] px-6 shadow-[0_-10px_30px_rgba(0,0,0,.4)] lg:h-24 lg:px-10">
+      <div className="relative z-10 flex h-20 shrink-0 items-center gap-3 border-t-[8px] border-[#5E3D22] bg-[#3B2A1E] px-6 shadow-[0_-10px_30px_rgba(0,0,0,.4)] lg:h-24 lg:px-10">
+        <Doodle kind="cat" className="absolute -top-[clamp(48px,4.4vw,74px)] right-[3%] w-[clamp(104px,9vw,170px)]" />
         <span className="mr-2 text-sm font-semibold uppercase tracking-[0.2em] text-paper/80 lg:text-base">
           {view.out.length > 0 ? "Out" : "Nobody's out yet"}
         </span>

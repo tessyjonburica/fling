@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useAnimate, useReducedMotion, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionPermission } from "@/components/phone/MotionPermission";
+import { Doodle } from "@/components/doodles/Doodles";
 import { Bomb } from "@/components/ui/Bomb";
 import { seatAngle } from "@/lib/game/potato";
 import { buzz } from "@/lib/haptics";
@@ -141,6 +142,7 @@ export function PotatoController({
     key = "waiting";
     body = (
       <>
+        <Doodle kind="buddy" tone="paper" className="mb-4 w-24" />
         <p className="font-display text-4xl font-semibold leading-tight text-ink">Find a seat.</p>
         <p className="mt-2 text-ink-soft">The host lights the fuse from the big screen. Don&apos;t be holding it when it goes.</p>
         <div className="mx-auto mt-8 max-w-xs">

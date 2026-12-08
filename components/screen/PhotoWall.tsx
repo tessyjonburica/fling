@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { DoodleLayer } from "@/components/doodles/Doodles";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useMemo, useState } from "react";
 import { Polaroid } from "@/components/ui/Polaroid";
@@ -63,6 +64,15 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
 
   return (
     <div className="absolute inset-0 overflow-hidden">
+      <DoodleLayer
+        spots={[
+          { kind: "plane", className: "left-[14%] top-[15%] w-[clamp(170px,18vw,320px)]" },
+          { kind: "scribbles", className: "right-[22%] top-[20%] w-[clamp(80px,8vw,150px)] opacity-70" },
+          { kind: "mug", className: "bottom-[6%] left-[5%] w-[clamp(70px,6.5vw,124px)]" },
+          { kind: "cat", className: "bottom-[4%] left-[40%] w-[clamp(120px,12vw,220px)]" },
+          { kind: "plant", className: "bottom-[5%] right-[5%] w-[clamp(84px,8vw,160px)]" },
+        ]}
+      />
       {/* very slow idle drift of the whole table */}
       <motion.div
         className="absolute inset-0"

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { Doodle, DoodleLayer } from "@/components/doodles/Doodles";
 import { QRCodeSVG } from "qrcode.react";
 import { useMemo } from "react";
 import { APP_NAME } from "@/lib/config";
@@ -25,9 +26,17 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
   const displayUrl = url.replace(/^https?:\/\//, "");
 
   return (
-    <main className="lamp-flicker mx-auto grid min-h-dvh max-w-[1760px] items-center gap-10 px-6 py-10 lg:h-dvh lg:min-h-[560px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-16 lg:py-[4vh]">
+    <main className="lamp-flicker relative mx-auto grid min-h-dvh max-w-[1760px] items-center gap-10 px-6 py-10 lg:h-dvh lg:min-h-[560px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-16 lg:py-[4vh]">
+      <DoodleLayer
+        className="hidden lg:block"
+        spots={[
+          { kind: "plant", className: "bottom-[4vh] left-[27%] w-[clamp(84px,7.5vw,150px)]" },
+          { kind: "mug", className: "bottom-[4vh] left-[34%] w-[clamp(64px,5.2vw,110px)]" },
+          { kind: "scribbles", className: "top-[3vh] left-[33%] w-[clamp(80px,7vw,140px)] opacity-70" },
+        ]}
+      />
       {/* Join card */}
-      <section className="flex flex-col items-center text-center lg:items-start lg:text-left">
+      <section className="relative z-[1] flex flex-col items-center text-center lg:items-start lg:text-left">
         <p className="text-lg font-medium tracking-wide text-paper/85 lg:text-2xl">
           Grab your phone. Join at
         </p>
@@ -76,7 +85,7 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
       </section>
 
       {/* Corkboard */}
-      <section aria-label="Who's here" className="flex min-h-0 flex-col lg:h-full">
+      <section aria-label="Who's here" className="relative z-[1] flex min-h-0 flex-col lg:h-full">
         <div className="mb-4 flex items-baseline justify-between px-2">
           <h2 className="font-display text-3xl font-semibold text-paper lg:text-5xl">
             Who&apos;s here
@@ -84,6 +93,8 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
           <p className="font-display tabular text-2xl text-amber lg:text-4xl">{players.length}</p>
         </div>
 
+        <div className="relative flex min-h-0 flex-1 flex-col">
+        <Doodle kind="cat" className="absolute -top-[clamp(44px,4.6vw,78px)] left-[38%] z-10 w-[clamp(90px,8vw,150px)]" />
         <div
           className="relative min-h-[320px] flex-1 overflow-y-auto rounded-[18px] border-[14px] border-wood p-6 shadow-[var(--shadow-lift)] lg:min-h-0 lg:p-10"
           style={{
@@ -134,6 +145,7 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
               ))}
             </AnimatePresence>
           </motion.ul>
+        </div>
         </div>
         <p className="mt-4 px-2 text-base text-paper/80 lg:text-xl">
           {players.length === 0

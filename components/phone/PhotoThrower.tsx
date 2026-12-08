@@ -3,6 +3,7 @@
 import { ImageSquare } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useAnimate, type PanInfo } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { Doodle } from "@/components/doodles/Doodles";
 import { MotionPermission } from "@/components/phone/MotionPermission";
 import { PaperButton } from "@/components/ui/PaperButton";
 import { Polaroid } from "@/components/ui/Polaroid";
@@ -117,8 +118,9 @@ export function PhotoThrower({
             initial={{ y: 30, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -20, opacity: 0 }}
-            className="flex flex-1 flex-col items-center justify-center text-center"
+            className="relative flex flex-1 flex-col items-center justify-center text-center"
           >
+            <Doodle kind="plane" tone="paper" className="absolute -top-1 right-0 w-[46%]" />
             <button
               type="button"
               onClick={() => fileRef.current?.click()}

@@ -7,6 +7,7 @@ import { PhotoThrower } from "@/components/phone/PhotoThrower";
 import { PotatoController } from "@/components/phone/PotatoController";
 import { ShakeController } from "@/components/phone/ShakeController";
 import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
+import { DoodleLayer } from "@/components/doodles/Doodles";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { MODE_LABELS, type Mode } from "@/lib/config";
 import { getPlayerId, saveName } from "@/lib/identity";
@@ -125,8 +126,16 @@ function PhoneSession({ room }: { room: Room }) {
             initial={{ y: 60, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={spring.base}
-            className="flex flex-1 flex-col items-center justify-center text-center"
+            className="relative flex flex-1 flex-col items-center justify-center text-center"
           >
+            <DoodleLayer
+              tone="paper"
+              spots={[
+                { kind: "scribbles", className: "right-[2%] top-[4%] w-[26%] opacity-70" },
+                { kind: "plant", className: "bottom-[1%] left-[2%] w-[20%]" },
+                { kind: "cat", className: "bottom-[1%] right-[2%] w-[34%]" },
+              ]}
+            />
             <motion.div
               initial={{ rotate: -10, scale: 0.8 }}
               animate={{ rotate: -3, scale: 1 }}

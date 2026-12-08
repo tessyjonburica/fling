@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaperButton } from "@/components/ui/PaperButton";
 import { PaperConfetti } from "@/components/ui/PaperConfetti";
+import { DoodleLayer } from "@/components/doodles/Doodles";
 import { Rope } from "@/components/ui/Rope";
 import { TEAM_COLORS, TEAM_LABELS } from "@/lib/config";
 import { addShakes, initialShake, startRound, tick, type ShakeState } from "@/lib/game/shake";
@@ -115,6 +116,13 @@ export function ShakeBattle({
         <div className="flex-1 bg-gradient-to-l from-sage/30 to-transparent" />
       </div>
 
+      <DoodleLayer
+        spots={[
+          { kind: state.phase === "ready" ? "buddy" : "buddyCheer", className: "bottom-[5%] left-[6%] w-[clamp(80px,7.5vw,150px)]" },
+          { kind: state.phase === "ready" ? "buddy" : "buddyCheer", className: "bottom-[5%] right-[6%] w-[clamp(80px,7.5vw,150px)]", flip: true },
+          { kind: "scribbles", className: "bottom-[8%] left-[20%] w-[clamp(70px,6vw,120px)] opacity-60" },
+        ]}
+      />
       <header className="relative z-10 flex items-start justify-between px-6 pt-6 lg:px-12 lg:pt-10">
         <TeamColumn team="a" members={teamA} score={state.scores.a} />
         <div className="text-center">
