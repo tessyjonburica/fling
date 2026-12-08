@@ -126,7 +126,7 @@ function LiveScreen({ room }: { room: Room }) {
   async function run(kind: "collage" | "zip") {
     setBusy(kind);
     try {
-      if (kind === "collage") await downloadCollage(room.code, wall.photos, wall.placements);
+      if (kind === "collage") await downloadCollage(room.code, wall.photos);
       else await downloadAllPhotos(room.code, wall.photos);
     } finally {
       setBusy(null);

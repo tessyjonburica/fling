@@ -18,7 +18,7 @@ describe("placePhoto", () => {
       expect(p.x).toBeLessThanOrEqual(0.88);
       expect(p.y).toBeGreaterThanOrEqual(0.18);
       expect(p.y).toBeLessThanOrEqual(0.82);
-      expect(Math.abs(p.rotate)).toBeLessThanOrEqual(6);
+      expect(Math.abs(p.rotate)).toBeLessThanOrEqual(3);
     }
   });
 

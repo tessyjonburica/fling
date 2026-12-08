@@ -74,7 +74,7 @@ export function placePhoto(
   const placed: Placement = {
     id,
     ...spot,
-    rotate: Math.round((rand() * 12 - 6) * 10) / 10,
+    rotate: Math.round((rand() * 6 - 3) * 10) / 10,
     tape: rand() < 0.4,
     stacked: false,
   };

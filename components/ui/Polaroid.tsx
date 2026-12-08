@@ -9,6 +9,7 @@ export function Polaroid({
   className = "",
   style,
   captionDelay,
+  aspect,
 }: {
   src: string;
   name?: string;
@@ -17,6 +18,8 @@ export function Polaroid({
   className?: string;
   style?: CSSProperties;
   captionDelay?: number;
+  /** Show the photo at this shape (width / height) instead of a square crop. */
+  aspect?: number;
 }) {
   return (
     <figure
@@ -30,7 +33,7 @@ export function Polaroid({
         />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element -- remote user photos, sized by CSS */}
-      <img src={src} alt={caption || (name ? `Photo from ${name}` : "Photo")} draggable={false} className="aspect-square w-full bg-paper-deep object-cover" />
+      <img src={src} alt={caption || (name ? `Photo from ${name}` : "Photo")} draggable={false} className={`w-full bg-paper-deep object-cover ${aspect ? "block" : "aspect-square"}`} style={aspect ? { aspectRatio: String(aspect) } : undefined} />
       {(name || caption) && (
         <figcaption
           className="absolute inset-x-[6%] bottom-0 flex h-[20%] flex-col items-center justify-center text-center leading-none text-ink-soft"

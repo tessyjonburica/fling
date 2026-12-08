@@ -3,12 +3,13 @@
 import { AnimatePresence, motion } from "motion/react";
 import { DoodleLayer } from "@/components/doodles/Doodles";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Polaroid } from "@/components/ui/Polaroid";
 import { placePhoto, type Placement } from "@/lib/game/wall";
 import { spring } from "@/lib/motion/springs";
 import type { RoomEventOf } from "@/lib/realtime/events";
 import { joinUrl } from "@/lib/rooms";
+import { bestLayout, type CollageBox } from "@/lib/game/collage-layout";
 import { isWallUrl, listWallPhotos, type WallPhoto } from "@/lib/wall-photos";
 
 export type WallState = { photos: WallPhoto[]; placements: Placement[] };
@@ -55,16 +56,68 @@ export function useWall(code: string, on: On, active: boolean) {
   return wall;
 }
 
-const PHOTO_W = "clamp(96px, 11vw, 240px)";
+/** Learn each photo's real shape so the board can lay it out without cropping. */
+function useAspects(photos: WallPhoto[]) {
+  const [aspects, setAspects] = useState<Record<string, number>>({});
+  useEffect(() => {
+    for (const p of photos) {
+      if (aspects[p.id]) continue;
+      const img = new Image();
+      img.onload = () => {
+        const a = img.naturalWidth / img.naturalHeight || 1;
+        setAspects((m) => (m[p.id] ? m : { ...m, [p.id]: a }));
+      };
+      img.src = p.url;
+    }
+  }, [photos, aspects]);
+  return aspects;
+}
+
+function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
 
 export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
   const byId = useMemo(() => new Map(wall.photos.map((p) => [p.id, p])), [wall.photos]);
   const stacked = wall.placements.filter((p) => p.stacked);
   const url = useMemo(() => joinUrl(code), [code]);
+  const aspects = useAspects(wall.photos);
+  const [boardRef, board] = useSize<HTMLDivElement>();
+  const onTable = useMemo(() => wall.placements.filter((p) => !p.stacked), [wall.placements]);
+  // Same tidy layout as the downloaded collage: real shapes, no overlaps.
+  const boxes = useMemo(() => {
+    if (!board.w || !board.h) return new Map<string, CollageBox>();
+    const items = onTable.map((p) => ({ aspect: aspects[p.id] ?? 1 }));
+    const { boxes } = bestLayout(items, board.w, board.h);
+    return new Map(boxes.map((b) => [onTable[b.index].id, b]));
+  }, [onTable, aspects, board.w, board.h]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div className="absolute inset-0 overflow-hidden bg-wood p-[clamp(10px,1.2vw,22px)]">
+      {/* cork board with a warm lamp glow in the middle */}
+      <div
+        aria-hidden
+        className="absolute inset-[clamp(10px,1.2vw,22px)] rounded-[6px]"
+        style={{
+          backgroundColor: "var(--cork)",
+          backgroundImage:
+            "radial-gradient(ellipse at 50% 42%, rgba(255,214,150,.22), transparent 55%), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(30,16,6,.42) 100%), radial-gradient(rgba(43,33,27,.2) 1px, transparent 1.5px), radial-gradient(rgba(255,240,210,.2) 1px, transparent 1.5px)",
+          backgroundSize: "100% 100%, 100% 100%, 9px 9px, 13px 13px",
+          backgroundPosition: "0 0, 0 0, 0 0, 4px 6px",
+          boxShadow: "inset 0 4px 24px rgba(30,16,6,.55)",
+        }}
+      />
       <DoodleLayer
+        tone="paper"
         spots={[
           { kind: "plane", className: "left-[14%] top-[15%] w-[clamp(170px,18vw,320px)]" },
           { kind: "scribbles", className: "right-[22%] top-[20%] w-[clamp(80px,8vw,150px)] opacity-70" },
@@ -73,9 +126,10 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
           { kind: "plant", className: "bottom-[5%] right-[5%] w-[clamp(84px,8vw,160px)]" },
         ]}
       />
-      {/* very slow idle drift of the whole table */}
+      {/* very slow idle drift of the whole board area (below the labels) */}
       <motion.div
-        className="absolute inset-0"
+        ref={boardRef}
+        className="absolute inset-x-[3%] bottom-[4%] top-[clamp(120px,19vh,180px)]"
         animate={{ x: [0, 10, -8, 0], y: [0, -6, 5, 0] }}
         transition={{ duration: 48, repeat: Infinity, ease: "easeInOut" }}
       >
@@ -89,6 +143,8 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
               photo={photo}
               placement={pl}
               stackIndex={stackIndex}
+              box={boxes.get(pl.id)}
+              aspect={aspects[pl.id]}
             />
           );
         })}
@@ -103,10 +159,12 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
             exit={{ opacity: 0, scale: 0.96 }}
             className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center"
           >
-            <h2 className="font-display text-6xl font-semibold tracking-tight text-paper lg:text-8xl">Toss one in.</h2>
-            <p className="mt-4 text-xl text-paper/85 lg:text-2xl">
-              Pick a photo on your phone, then swipe it up at the screen.
-            </p>
+            <div className="rotate-[-1.5deg] bg-polaroid px-10 py-8 shadow-[var(--shadow-lift)] lg:px-16 lg:py-12">
+              <h2 className="font-display text-6xl font-semibold tracking-tight text-ink lg:text-8xl">Toss one in.</h2>
+              <p className="mt-4 text-xl text-ink-soft lg:text-2xl">
+                Pick a photo on your phone, then swipe it up at the screen.
+              </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -130,12 +188,25 @@ export function PhotoWall({ code, wall }: { code: string; wall: WallState }) {
   );
 }
 
-function WallItem({ photo, placement, stackIndex }: { photo: WallPhoto; placement: Placement; stackIndex: number }) {
+function WallItem({
+  photo,
+  placement,
+  stackIndex,
+  box,
+  aspect,
+}: {
+  photo: WallPhoto;
+  placement: Placement;
+  stackIndex: number;
+  box?: CollageBox;
+  aspect?: number;
+}) {
   const { x, y, rotate, tape, stacked } = placement;
   // Pile in the bottom-left corner, each one a touch offset.
-  const left = stacked ? 7 + (stackIndex % 6) * 0.35 : x * 100;
-  const top = stacked ? 84 - (stackIndex % 6) * 0.4 : y * 100;
-  const finalRotate = stacked ? ((stackIndex * 37) % 14) - 7 : rotate;
+  const left = stacked ? `${2 + (stackIndex % 6) * 0.35}%` : box ? `${box.x + box.w / 2}px` : `${x * 100}%`;
+  const top = stacked ? `${92 - (stackIndex % 6) * 0.4}%` : box ? `${box.y + box.h / 2}px` : `${y * 100}%`;
+  const width = stacked ? "clamp(90px, 9vw, 180px)" : box ? `${box.w}px` : "clamp(100px, 12vw, 250px)";
+  const finalRotate = stacked ? ((stackIndex * 37) % 14) - 7 : rotate / 2;
 
   const drift = Math.max(-700, Math.min(700, photo.vx * 0.35));
   const startY = typeof window === "undefined" ? 900 : window.innerHeight * (1.05 - y) + 260;
@@ -147,9 +218,9 @@ function WallItem({ photo, placement, stackIndex }: { photo: WallPhoto; placemen
       transition={spring.soft}
       className="absolute"
       style={{
-        left: `${left}%`,
-        top: `${top}%`,
-        width: PHOTO_W,
+        left,
+        top,
+        width,
         translate: "-50% -50%",
         zIndex: stacked ? stackIndex : 100 + stackIndex,
       }}
@@ -166,8 +237,9 @@ function WallItem({ photo, placement, stackIndex }: { photo: WallPhoto; placemen
           name={photo.name}
           caption={photo.caption}
           tape={tape}
+          aspect={stacked ? undefined : (aspect ?? 1)}
           captionDelay={photo.fresh ? 0.7 : undefined}
-          className="text-[clamp(12px,1.1vw,22px)]"
+          style={{ fontSize: box && !stacked ? Math.max(14, Math.min(30, box.w * 0.075)) : "clamp(12px,1.1vw,22px)" }}
         />
       </motion.div>
     </motion.div>
