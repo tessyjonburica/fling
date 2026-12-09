@@ -5,6 +5,7 @@ import { APP_SLUG } from "@/lib/config";
 const KEY_ID = `${APP_SLUG}:player-id`;
 const KEY_NAME = `${APP_SLUG}:player-name`;
 const hostKey = (code: string) => `${APP_SLUG}:host:${code}`;
+const remoteKey = (code: string) => `${APP_SLUG}:remote:${code}`;
 
 function safeGet(key: string): string | null {
   try {
@@ -37,3 +38,7 @@ export const saveName = (name: string) => safeSet(KEY_NAME, name);
 
 export const getHostSecret = (code: string) => safeGet(hostKey(code));
 export const saveHostSecret = (code: string, secret: string) => safeSet(hostKey(code), secret);
+
+/** Phones-only rooms (no big screen). Remembered per device so a reload knows. */
+export const isRemoteRoom = (code: string) => safeGet(remoteKey(code)) === "1";
+export const markRemoteRoom = (code: string) => safeSet(remoteKey(code), "1");

@@ -147,11 +147,17 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
           </motion.ul>
         </div>
         </div>
-        <p className="mt-4 px-2 text-base text-paper/80 lg:text-xl">
-          {players.length === 0
-            ? "Scan the code or type the letters on your phone."
-            : "Everyone in? Pick a game from the menu at the bottom of the screen."}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 px-2">
+          <p className="flex-1 text-base text-paper/85 lg:text-xl">
+            {players.length === 0
+              ? "Scan the code or type the letters on your phone."
+              : "Everyone in? Pick a game from the menu at the bottom of the screen."}
+          </p>
+          {/* the host's own device is the screen, so tell them how to play too */}
+          <p className="max-w-[23rem] shrink-0 rotate-[1.5deg] bg-amber px-4 py-2.5 text-sm leading-snug text-ink shadow-[var(--shadow-card)] lg:text-base">
+            <span className="font-semibold">You&apos;re the screen.</span> Playing too? Scan the code with your own phone.
+          </p>
+        </div>
       </section>
     </main>
   );

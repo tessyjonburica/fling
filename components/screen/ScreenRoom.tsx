@@ -2,12 +2,13 @@
 
 import { DownloadSimple } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { ControlDock } from "@/components/screen/ControlDock";
 import { Lobby } from "@/components/screen/Lobby";
 import { PhotoWall, useWall } from "@/components/screen/PhotoWall";
-import { PotatoSpectator, usePotatoGame } from "@/components/screen/PotatoSpectator";
-import { ShakeBattle, useShakeGame } from "@/components/screen/ShakeBattle";
+import { PotatoSpectator } from "@/components/screen/PotatoSpectator";
+import { ShakeBattle } from "@/components/screen/ShakeBattle";
+import { useHostEngine } from "@/components/host/useHostEngine";
 import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { type Mode } from "@/lib/config";
@@ -18,7 +19,7 @@ import { useWakeLock } from "@/lib/motion/useWakeLock";
 import { useAudioUnlock, useSoundOnChange } from "@/lib/use-sound";
 import type { PresenceMeta } from "@/lib/realtime/events";
 import { useRoom } from "@/lib/realtime/useRoom";
-import { setRoomMode, type Room } from "@/lib/rooms";
+import type { Room } from "@/lib/rooms";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRoomLookup } from "@/lib/use-room-lookup";
 
@@ -59,12 +60,20 @@ function LiveScreen({ room }: { room: Room }) {
   }));
   const [hostSecret] = useState(() => getHostSecret(room.code));
   const [mode, setMode] = useState<Mode>(room.mode);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "collage">(null);
   const { status, players, send, on } = useRoom(room.code, self);
   const wall = useWall(room.code, on, mode === "wall");
-  const shake = useShakeGame(on, send, players, mode === "shake");
-  const potato = usePotatoGame(on, send, players, mode === "potato");
+  const { shake, potato, switchMode, notice } = useHostEngine({
+    code: room.code,
+    mode,
+    setMode,
+    on,
+    send,
+    players,
+    hostSecret,
+    enabled: true,
+    remote: false,
+  });
   useWakeLock();
   useAudioUnlock();
 
@@ -90,38 +99,6 @@ function LiveScreen({ room }: { room: Room }) {
     if (b.startsWith("live")) return "go";
     return null;
   });
-
-  // The screen is the source of truth: whenever a phone (re)connects and
-  // asks, tell it what's going on.
-  const currentShake = shake.current;
-  const currentPotato = potato.current;
-  useEffect(
-    () =>
-      on("state:request", () => {
-        send("mode:set", { mode });
-        if (mode === "shake") send("shake:state", currentShake());
-        if (mode === "potato") send("potato:state", currentPotato());
-      }),
-    [on, send, mode, currentShake, currentPotato],
-  );
-
-  const switchMode = useCallback(
-    async (next: Mode) => {
-      if (!hostSecret) return;
-      const prev = mode;
-      setMode(next);
-      send("mode:set", { mode: next });
-      try {
-        await setRoomMode(room.code, next, hostSecret);
-      } catch (e) {
-        setMode(prev);
-        send("mode:set", { mode: prev });
-        setNotice(e instanceof Error ? e.message : "Couldn't switch games");
-        setTimeout(() => setNotice(null), 4000);
-      }
-    },
-    [hostSecret, mode, room.code, send],
-  );
 
   async function run(kind: "collage") {
     setBusy(kind);

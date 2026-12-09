@@ -128,12 +128,13 @@ export function useRoom(code: string, self: PresenceMeta | null) {
   const send = useCallback(<T extends RoomEventType>(type: T, payload: RoomEventPayload<T>) => {
     const channel = channelRef.current;
     const me = selfRef.current;
-    if (!channel || !me) return;
-    void channel.send({
-      type: "broadcast",
-      event: BROADCAST_EVENT,
-      payload: { ...payload, type, from: me.id, ts: Date.now() },
-    });
+    if (!me) return;
+    const event = { ...payload, type, from: me.id, ts: Date.now() } as RoomEventOf<T>;
+    if (channel) void channel.send({ type: "broadcast", event: BROADCAST_EVENT, payload: event });
+    // Broadcasts don't come back to the sender, so hand them to this device's
+    // own listeners too. That's how a hosting phone hears its own throws and
+    // shakes, and how a phone sees its own photo land on its wall view.
+    queueMicrotask(() => handlersRef.current.get(type)?.forEach((h) => (h as (e: RoomEventOf<T>) => void)(event)));
   }, []);
 
   const on = useCallback(

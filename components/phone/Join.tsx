@@ -7,7 +7,7 @@ import { MAX_NAME_LENGTH } from "@/lib/config";
 import { getSavedName } from "@/lib/identity";
 import { spring } from "@/lib/motion/springs";
 
-export function Join({ onJoin }: { onJoin: (name: string) => void }) {
+export function Join({ onJoin, hosting = false }: { onJoin: (name: string) => void; hosting?: boolean }) {
   const [name, setName] = useState(getSavedName);
   const trimmed = name.trim();
 
@@ -18,6 +18,11 @@ export function Join({ onJoin }: { onJoin: (name: string) => void }) {
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col justify-center">
+      {hosting && (
+        <p className="mb-4 w-fit rotate-[-1.5deg] bg-amber px-3 py-1 text-sm font-semibold text-ink shadow-[var(--shadow-sm)]">
+          Your room is ready. You&apos;re the host.
+        </p>
+      )}
       <motion.h1
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}

@@ -23,7 +23,12 @@ export function PotatoController({
   players,
   send,
   on,
+  remote = false,
+  startHint,
 }: {
+  remote?: boolean;
+  /** Who lights the fuse, e.g. "The host lights the fuse from the big screen." */
+  startHint: string;
   self: PresenceMeta;
   players: PresenceMeta[];
   send: <T extends RoomEventType>(type: T, payload: RoomEventPayload<T>) => void;
@@ -144,7 +149,7 @@ export function PotatoController({
       <>
         <Doodle kind="buddy" tone="paper" className="mb-4 w-24" />
         <p className="font-display text-4xl font-semibold leading-tight text-ink">Find a seat.</p>
-        <p className="mt-2 text-ink-soft">The host lights the fuse from the big screen. Don&apos;t be holding it when it goes.</p>
+        <p className="mt-2 text-ink-soft">{startHint} Don&apos;t be holding it when it goes.</p>
         <div className="mx-auto mt-8 max-w-xs">
           <MotionPermission
             reason="So you can flick the bomb away."
@@ -161,7 +166,7 @@ export function PotatoController({
         <p className="font-display text-6xl font-semibold leading-none text-ink">
           {won ? "You survived!" : `${nameOf(game?.winner)} survived.`}
         </p>
-        <p className="mt-3 text-ink-soft">{won ? "Take a bow. Look up." : "Next round's yours."}</p>
+        <p className="mt-3 text-ink-soft">{won ? (remote ? "Take a bow." : "Take a bow. Look up.") : "Next round's yours."}</p>
       </>
     );
   } else if (phase === "exploded") {
@@ -183,7 +188,7 @@ export function PotatoController({
     body = (
       <>
         <p className="font-display text-4xl font-semibold leading-tight text-ink">Next game you&apos;re in.</p>
-        <p className="mt-2 text-ink-soft">This one started without you. Watch the big screen.</p>
+        <p className="mt-2 text-ink-soft">This one started without you. {remote ? "Follow along here." : "Watch the big screen."}</p>
       </>
     );
   } else if (isOut) {
@@ -229,6 +234,15 @@ export function PotatoController({
       className="relative -mx-5 -mb-6 flex flex-1 flex-col overflow-hidden px-5 pb-6"
       style={holdingView ? { background: `color-mix(in oklab, var(--terracotta) ${Math.round(intensity * 35)}%, var(--paper))` } : undefined}
     >
+      {remote && !holdingView && (
+        <TableStrip
+          ids={phase === "waiting" ? players.map((p) => p.id) : seats}
+          out={game?.out ?? []}
+          holder={phase === "live" ? (game?.holder ?? null) : null}
+          me={me}
+          nameOf={nameOf}
+        />
+      )}
       <AnimatePresence mode="wait">
         {holdingView ? (
           <motion.div key={key} className="flex flex-1 flex-col items-center" exit={{ opacity: 0 }}>
@@ -285,5 +299,45 @@ export function PotatoController({
         )}
       </AnimatePresence>
     </section>
+  );
+}
+
+/** No big screen: who's at the table, who has the bomb, who's out. */
+function TableStrip({
+  ids,
+  out,
+  holder,
+  me,
+  nameOf,
+}: {
+  ids: string[];
+  out: string[];
+  holder: string | null;
+  me: string;
+  nameOf: (id: string) => string;
+}) {
+  if (ids.length === 0) return null;
+  return (
+    <ul aria-label="At the table" className="flex flex-wrap justify-center gap-2 pt-3">
+      {ids.map((id) => {
+        const isOut = out.includes(id);
+        const hot = holder === id;
+        return (
+          <motion.li
+            key={id}
+            layout
+            animate={{ scale: hot ? 1.08 : 1 }}
+            transition={spring.base}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold shadow-[var(--shadow-sm)] ${
+              hot ? "bg-terracotta text-paper" : isOut ? "bg-paper-deep text-ink-soft line-through" : "bg-polaroid text-ink"
+            }`}
+          >
+            {hot && <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-amber" />}
+            {id === me ? "You" : nameOf(id)}
+            {hot && <span className="sr-only">has the bomb</span>}
+          </motion.li>
+        );
+      })}
+    </ul>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { motion } from "motion/react";
+import { DeviceMobile, Television } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { PaperButton } from "@/components/ui/PaperButton";
 import { APP_NAME, ROOM_CODE_LENGTH } from "@/lib/config";
-import { saveHostSecret } from "@/lib/identity";
+import { markRemoteRoom, saveHostSecret } from "@/lib/identity";
 import { spring } from "@/lib/motion/springs";
 import { isValidRoomCode, normalizeRoomCode } from "@/lib/room-code";
 import { createRoom } from "@/lib/rooms";
@@ -22,18 +23,53 @@ export function Landing() {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function start() {
+  // Phones get asked "playing or hosting?"; laptops/TVs "where will people watch?".
+  const [onPhone, setOnPhone] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse) and (max-width: 820px)");
+    const update = () => setOnPhone(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  async function start(kind: "screen" | "phones") {
     setStarting(true);
     setError(null);
     try {
       const room = await createRoom();
       saveHostSecret(room.code, room.hostSecret);
-      router.push(`/screen/${room.code}`);
+      if (kind === "phones") {
+        markRemoteRoom(room.code);
+        router.push(`/play/${room.code}`);
+      } else {
+        router.push(`/screen/${room.code}`);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't start a room");
       setStarting(false);
     }
   }
+
+  const options = [
+    {
+      kind: "phones" as const,
+      icon: DeviceMobile,
+      title: onPhone ? "I'm playing" : "On everyone's phone",
+      note: "No TV needed. You play too, and the game shows on every phone.",
+    },
+    {
+      kind: "screen" as const,
+      icon: Television,
+      title: onPhone ? "Just hosting" : "On this screen",
+      note: onPhone
+        ? "This phone becomes the big screen. Prop it up where everyone can see."
+        : "This becomes the big screen. Everyone joins from their phone, you too if you're playing.",
+    },
+  ];
+  // Recommend what fits the device: phones-only on a phone, big screen elsewhere.
+  if (!onPhone) options.reverse();
 
   function join(e: FormEvent) {
     e.preventDefault();
@@ -67,10 +103,10 @@ export function Landing() {
           className="mt-10 flex flex-col gap-8 sm:flex-row sm:items-end"
         >
           <div>
-            <PaperButton size="lg" onClick={start} disabled={starting}>
+            <PaperButton size="lg" onClick={() => setChoosing(true)} disabled={starting || choosing}>
               {starting ? "Warming up…" : "Start a room"}
             </PaperButton>
-            <p className="mt-2 pl-2 text-sm text-ink-soft">Open this one on the big screen.</p>
+            <p className="mt-2 pl-2 text-sm text-ink-soft">Big screen or phones only, your call.</p>
           </div>
 
           <form onSubmit={join} className="flex flex-col">
@@ -97,6 +133,57 @@ export function Landing() {
             </div>
           </form>
         </motion.div>
+
+        <AnimatePresence>
+          {choosing && (
+            <motion.div
+              key="choose"
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={spring.base}
+              className="mt-8 max-w-xl"
+              role="group"
+              aria-labelledby="choose-title"
+            >
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id="choose-title" className="font-display text-3xl font-semibold tracking-tight text-ink">
+                  {onPhone ? "Are you playing too?" : "Where will everyone watch?"}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setChoosing(false)}
+                  disabled={starting}
+                  className="text-sm font-medium text-ink-soft underline underline-offset-4 hover:text-ink"
+                >
+                  Cancel
+                </button>
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {options.map((o, i) => (
+                  <motion.button
+                    key={o.kind}
+                    type="button"
+                    onClick={() => start(o.kind)}
+                    disabled={starting}
+                    whileTap={{ scale: 0.98, y: 2 }}
+                    transition={spring.press}
+                    className={`relative flex flex-col items-start gap-2 rounded-[var(--radius-card)] border-2 border-b-[5px] bg-polaroid p-5 text-left shadow-[var(--shadow-card)] disabled:opacity-60 ${i === 0 ? "border-amber" : "border-paper-deep hover:border-amber/60"}`}
+                  >
+                    {i === 0 && (
+                      <span className="absolute -top-3 right-4 rotate-[2deg] bg-amber px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.15em] text-ink">
+                        Suggested
+                      </span>
+                    )}
+                    <o.icon size={30} weight="duotone" className="text-terracotta" aria-hidden />
+                    <span className="font-display text-2xl font-semibold leading-tight text-ink">{o.title}</span>
+                    <span className="text-base leading-snug text-ink-soft">{o.note}</span>
+                  </motion.button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {error && (
           <p role="alert" className="mt-6 text-sm font-medium text-terracotta">

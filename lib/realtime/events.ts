@@ -17,8 +17,9 @@ const name = z.string().trim().min(1).max(MAX_NAME_LENGTH);
 const base = { from: id, ts: z.number().finite() };
 
 export const roomEventSchema = z.discriminatedUnion("type", [
-  // screen → all: current mode (also re-sent to late joiners)
-  z.object({ type: z.literal("mode:set"), ...base, mode: modeSchema }),
+  // screen (or the hosting phone in a phones-only room) → all: current mode,
+  // also re-sent to late joiners. `remote` marks a room with no big screen.
+  z.object({ type: z.literal("mode:set"), ...base, mode: modeSchema, remote: z.boolean().optional() }),
 
   // phone → screen: "I just (re)connected, tell me what's going on"
   z.object({ type: z.literal("state:request"), ...base }),
@@ -101,5 +102,7 @@ export const presenceSchema = z.object({
   team: teamSchema.nullable(),
   device: z.enum(["phone", "screen"]),
   joinedAt: z.number(),
+  /** This phone runs the room (phones-only rooms have no big screen). */
+  hosting: z.boolean().optional(),
 });
 export type PresenceMeta = z.infer<typeof presenceSchema>;

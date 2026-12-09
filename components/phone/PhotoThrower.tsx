@@ -25,7 +25,11 @@ export function PhotoThrower({
   roomId,
   name,
   send,
+  remote = false,
+  onSeeWall,
 }: {
+  remote?: boolean;
+  onSeeWall: () => void;
   roomId: string;
   name: string;
   send: (type: "photo:new", payload: RoomEventPayload<"photo:new">) => void;
@@ -131,7 +135,7 @@ export function PhotoThrower({
             </button>
             <h1 className="font-display mt-10 text-3xl font-semibold tracking-tight text-ink">Toss one in.</h1>
             <p className="mt-2 max-w-[18rem] text-base text-ink-soft">
-              Choose a photo, then swipe it up at the big screen.
+              Choose a photo, then swipe it up {remote ? "onto the wall" : "at the big screen"}.
             </p>
             {count > 0 && <p className="mt-4 text-sm text-ink-soft">{count} on the wall so far. Nice arm.</p>}
           </motion.div>
@@ -198,10 +202,17 @@ export function PhotoThrower({
             >
               Landed ✓
             </motion.p>
-            <p className="mt-3 text-base text-ink-soft">Look up. That&apos;s yours on the wall.</p>
-            <PaperButton size="lg" className="mt-10" onClick={again}>
-              Toss another
-            </PaperButton>
+            <p className="mt-3 text-base text-ink-soft">
+              {remote ? "It's pinned on everyone's wall." : "Look up. That's yours on the wall."}
+            </p>
+            <div className="mt-10 flex flex-col items-center gap-3">
+              <PaperButton size="lg" onClick={again}>
+                Toss another
+              </PaperButton>
+              <PaperButton tone="paper" onClick={onSeeWall}>
+                See the wall
+              </PaperButton>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -57,7 +57,7 @@ export function useWall(code: string, on: On, active: boolean) {
 }
 
 /** Learn each photo's real shape so the board can lay it out without cropping. */
-function useAspects(photos: WallPhoto[]) {
+export function useAspects(photos: WallPhoto[]) {
   const [aspects, setAspects] = useState<Record<string, number>>({});
   useEffect(() => {
     for (const p of photos) {

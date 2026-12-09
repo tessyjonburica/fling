@@ -15,7 +15,7 @@ const BATCH_MS = 150;
 const MAX_PER_BATCH = 5;
 const TAP_CAP_PER_SEC = 12;
 
-type ShakeView = RoomEventOf<"shake:state"> & { countdownLeft: number | null };
+type ShakeView = RoomEventOf<"shake:state"> & { countdownLeft: number | null; secondsLeft: number | null };
 
 export function ShakeController({
   self,
@@ -23,7 +23,12 @@ export function ShakeController({
   onTeam,
   send,
   on,
+  remote = false,
+  startHint,
 }: {
+  remote?: boolean;
+  /** Who starts the round, e.g. "The host starts the round from the big screen." */
+  startHint: string;
   self: PresenceMeta;
   players: PresenceMeta[];
   onTeam: (team: Team) => void;
@@ -56,7 +61,8 @@ export function ShakeController({
         // Seconds left as of when the screen sent it (it re-sends every 150ms).
         const countdownLeft =
           e.phase === "countdown" && e.countdownEndsAt ? Math.max(1, Math.ceil((e.countdownEndsAt - e.ts) / 1000)) : null;
-        setGame({ ...e, countdownLeft });
+        const secondsLeft = e.phase === "live" && e.endsAt ? Math.max(0, Math.ceil((e.endsAt - e.ts) / 1000)) : null;
+        setGame({ ...e, countdownLeft, secondsLeft });
       }),
     [on],
   );
@@ -144,13 +150,14 @@ export function ShakeController({
           {mine}
         </span>
       </div>
+      {remote && game && <MiniScoreboard game={game} />}
 
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <AnimatePresence mode="wait">
           {phase === "ready" && (
             <motion.div key="ready" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="w-full">
               <p className="font-display text-4xl font-semibold leading-tight">Get a grip.</p>
-              <p className="mt-2 text-lg text-paper">The host starts the round from the big screen.</p>
+              <p className="mt-2 text-lg text-paper">{startHint}</p>
               <div className="mx-auto mt-8 max-w-xs rounded-[var(--radius-card)] bg-polaroid/95 p-2">
                 <MotionPermission reason="So your shakes count. Otherwise you'll tap." fallback="No motion sensors here, so you'll tap instead. Tap fast." />
               </div>
@@ -211,11 +218,48 @@ export function ShakeController({
               <p className="font-display text-6xl font-semibold leading-none">
                 {game?.winner ? (won ? "You won!" : "So close.") : "Dead heat."}
               </p>
-              <p className="mt-3 text-lg text-paper">{mine} shakes from you. Look up.</p>
+              <p className="mt-3 text-lg text-paper">
+                {mine} shakes from you.{remote ? "" : " Look up."}
+              </p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
     </motion.section>
+  );
+}
+
+/** No big screen: a pocket-sized rope and score so every phone can follow. */
+function MiniScoreboard({ game }: { game: ShakeView }) {
+  const pos = game.phase === "done" && game.winner ? (game.winner === "a" ? -1 : 1) : game.ropePos;
+  const clock =
+    game.secondsLeft !== null ? `0:${String(game.secondsLeft).padStart(2, "0")}` : game.phase === "done" ? "0:00" : "0:30";
+  return (
+    <div className="mt-3 rounded-[var(--radius-card)] bg-polaroid p-3 text-ink shadow-[var(--shadow-card)]" aria-label="Scoreboard">
+      <div className="flex items-baseline justify-between">
+        <span className="text-sm font-semibold" style={{ color: TEAM_COLORS.a }}>
+          {TEAM_LABELS.a} <span className="tabular text-ink">{game.scores.a}</span>
+        </span>
+        <span className="font-display tabular text-xl font-semibold">{clock}</span>
+        <span className="text-sm font-semibold" style={{ color: TEAM_COLORS.b }}>
+          <span className="tabular text-ink">{game.scores.b}</span> {TEAM_LABELS.b}
+        </span>
+      </div>
+      {/* the rope: the knot slides toward whoever is winning */}
+      <div className="relative mt-2 h-3 rounded-full" style={{ background: `linear-gradient(90deg, ${TEAM_COLORS.a}, var(--paper-deep) 50%, ${TEAM_COLORS.b})` }}>
+        <span aria-hidden className="absolute left-1/2 top-[-4px] h-5 w-0.5 -translate-x-1/2 bg-ink/40" />
+        <motion.span
+          aria-hidden
+          className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-polaroid bg-ink shadow-[var(--shadow-card)]"
+          animate={{ left: `${50 + pos * 46}%` }}
+          transition={{ type: "spring", stiffness: 200, damping: 24 }}
+        />
+      </div>
+      {game.phase === "done" && (
+        <p className="mt-2 text-center font-display text-lg font-semibold" style={{ color: game.winner ? TEAM_COLORS[game.winner] : undefined }}>
+          {game.winner ? `${TEAM_LABELS[game.winner]} wins!` : "Dead heat!"}
+        </p>
+      )}
+    </div>
   );
 }
