@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Fraunces, Inter_Tight } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { Grain } from "@/components/ui/Grain";
-import { APP_NAME } from "@/lib/config";
+import { APP_DESCRIPTION, APP_NAME, SITE_URL } from "@/lib/config";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -22,8 +22,26 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: APP_NAME,
-  description: "Phones in hand, one big screen. Party games for the living room.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${APP_NAME}: party games on one big screen`, template: `%s · ${APP_NAME}` },
+  description: APP_DESCRIPTION,
+  applicationName: APP_NAME,
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: `${APP_NAME}: party games on one big screen`,
+    description: APP_DESCRIPTION,
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME}: party games on one big screen`,
+    description: APP_DESCRIPTION,
+  },
+  appleWebApp: { title: APP_NAME, capable: true, statusBarStyle: "default" },
+  // Room codes are letters only, but keep iOS from turning numbers into links.
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {
