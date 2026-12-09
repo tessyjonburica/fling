@@ -12,7 +12,7 @@ Next.js (App Router, Cache Components) + TypeScript · Motion (Framer Motion) ·
 
 | Route | What it is |
 | --- | --- |
-| `/` | Landing: start a room (big screen) or join with a code |
+| `/` | Landing: start a room (big screen, or phones only) or join with a code |
 | `/screen/[code]` | Big screen: lobby, host controls, active mode |
 | `/play/[code]` | Phone: join with a name, then the active mode's controller |
 | `POST /api/rooms` | Creates a room with the service role key and returns `{ code, hostSecret }` |
@@ -79,6 +79,8 @@ npm run check       # all three
 ## Realtime protocol
 
 One channel per room, `room:{code}`. Presence carries `{ id, name, team, device, joinedAt }`. Every broadcast uses the event name `evt` with a payload of `{ type, from, ts, ...payload }`, validated with zod (`lib/realtime/events.ts`); malformed events are ignored. The big screen is the source of truth: phones send intents, and the screen validates them and broadcasts state. A phone sends `state:request` whenever it (re)connects and the screen answers with the current state.
+
+**Phones-only rooms.** With no big screen, the host's phone runs the room instead (`components/host/useHostEngine.ts`, the same engine the screen uses) while also playing. It tracks `hosting: true` in presence and sends `remote: true` on `mode:set`, so every phone shows the game itself: the wall, a pocket Shake Battle scoreboard, and the Hot Potato table. `useRoom` hands a device its own broadcasts too, so the host's own shakes and throws reach its engine.
 
 ## Milestones
 
