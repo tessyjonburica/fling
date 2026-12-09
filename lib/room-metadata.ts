@@ -5,7 +5,7 @@ import { normalizeRoomCode } from "@/lib/room-code";
 // A page that sets its own openGraph/twitter replaces the root's, including the
 // share image, so room pages name it again.
 const shareImage = {
-  url: "/opengraph-image.png",
+  url: "/opengraph-image.jpg",
   width: 1200,
   height: 630,
   alt: `${APP_NAME}: phones in hand, one big screen. Photo Wall, Shake Battle and Hot Potato party games.`,
