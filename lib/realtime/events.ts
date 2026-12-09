@@ -21,6 +21,14 @@ export const roomEventSchema = z.discriminatedUnion("type", [
   // also re-sent to late joiners. `remote` marks a room with no big screen.
   z.object({ type: z.literal("mode:set"), ...base, mode: modeSchema, remote: z.boolean().optional() }),
 
+  // host → all: the room is over. Receivers double-check with get_room, so a
+  // stray message can't kick anyone out of a room that's still open.
+  z.object({ type: z.literal("room:end"), ...base }),
+
+  // leaving host phone → all: `to` runs the room from now on. Phones-only
+  // rooms only; the secret lets the new host switch games and end the room.
+  z.object({ type: z.literal("host:handoff"), ...base, to: id, secret: z.string().min(16).max(128) }),
+
   // phone → screen: "I just (re)connected, tell me what's going on"
   z.object({ type: z.literal("state:request"), ...base }),
 

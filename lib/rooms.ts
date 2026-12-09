@@ -37,3 +37,15 @@ export async function setRoomMode(code: string, mode: Mode, hostSecret: string):
     throw new Error(body.error ?? "Couldn't switch modes");
   }
 }
+
+/** Host-only: close the room for everyone. */
+export async function endRoom(code: string, hostSecret: string): Promise<void> {
+  const res = await fetch(`/api/rooms/${code}`, {
+    method: "DELETE",
+    headers: { "x-host-secret": hostSecret },
+  });
+  if (!res.ok && res.status !== 404) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? "Couldn't end the room");
+  }
+}

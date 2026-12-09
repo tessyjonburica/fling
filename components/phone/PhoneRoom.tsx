@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHostEngine } from "@/components/host/useHostEngine";
 import { HostBar } from "@/components/phone/HostBar";
 import { Join } from "@/components/phone/Join";
+import { LeaveRoom, type LeaveKind } from "@/components/phone/LeaveRoom";
 import { PhoneWall } from "@/components/phone/PhoneWall";
 import { RemoteLobby } from "@/components/phone/RemoteLobby";
 import { useWall } from "@/components/screen/PhotoWall";
@@ -16,12 +18,12 @@ import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
 import { DoodleLayer } from "@/components/doodles/Doodles";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { type Mode } from "@/lib/config";
-import { getHostSecret, getPlayerId, isRemoteRoom, markRemoteRoom, saveName } from "@/lib/identity";
+import { forgetRoom, getHostSecret, getPlayerId, isRemoteRoom, markRemoteRoom, saveHostSecret, saveName } from "@/lib/identity";
 import { spring } from "@/lib/motion/springs";
 import { useWakeLock } from "@/lib/motion/useWakeLock";
 import type { PresenceMeta } from "@/lib/realtime/events";
 import { useRoom } from "@/lib/realtime/useRoom";
-import type { Room } from "@/lib/rooms";
+import { endRoom, fetchRoom, type Room } from "@/lib/rooms";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRoomLookup } from "@/lib/use-room-lookup";
 
@@ -32,7 +34,7 @@ export function PhoneRoom({ code }: { code: string }) {
   if (lookup.state === "missing")
     return (
       <RoomMessage title="Hmm, no room by that code.">
-        Double-check the letters. Rooms close after a day.
+        Double-check the letters. The room may have ended, and rooms close after a day anyway.
       </RoomMessage>
     );
   if (lookup.state === "error") return <RoomMessage title="Can't reach the room.">{lookup.message}</RoomMessage>;
@@ -40,17 +42,29 @@ export function PhoneRoom({ code }: { code: string }) {
   return <PhoneSession room={lookup.room} />;
 }
 
+function RoomEnded() {
+  return (
+    <RoomMessage title="That's a wrap.">
+      The host ended the room. Thanks for playing.
+    </RoomMessage>
+  );
+}
+
 function PhoneSession({ room }: { room: Room }) {
-  const [hostSecret] = useState(() => getHostSecret(room.code));
+  const router = useRouter();
+  const [hostSecret, setHostSecret] = useState(() => getHostSecret(room.code));
   // In a phones-only room, the phone that started it runs the room and plays.
-  const [hosting] = useState(() => Boolean(getHostSecret(room.code)) && isRemoteRoom(room.code));
+  // Hosting can also be handed to this phone when the host leaves.
+  const [hosting, setHosting] = useState(() => Boolean(getHostSecret(room.code)) && isRemoteRoom(room.code));
+  const [ended, setEnded] = useState(false);
+  const [handedOver, setHandedOver] = useState(false);
   const [remoteSeen, setRemoteSeen] = useState(() => isRemoteRoom(room.code));
   const [self, setSelf] = useState<PresenceMeta | null>(null);
   const [mode, setModeState] = useState<Mode>(room.mode);
   // Wall mode has two tabs; null means "the default for this room".
   const [tab, setTab] = useState<"throw" | "wall" | null>(null);
   const modeRef = useRef(mode);
-  const { status, members, players, screenOnline, send, on } = useRoom(room.code, self);
+  const { status, members, players, screenOnline, send, on, leave } = useRoom(room.code, self);
   useWakeLock(Boolean(self));
 
   const host = members.find((m) => m.hosting) ?? null;
@@ -75,10 +89,46 @@ function PhoneSession({ room }: { room: Room }) {
     if (remote) markRemoteRoom(room.code);
   }, [remote, room.code]);
 
-  // Every (re)connect: ask whoever runs the room for the current state.
+  // Every (re)connect, and whenever a new phone takes over hosting: ask
+  // whoever runs the room for the current state.
+  const hostId = host?.id ?? null;
   useEffect(() => {
     if (status === "live") send("state:request", {});
-  }, [status, send]);
+  }, [status, send, hostId]);
+
+  // The host ended the room. Check with the server before believing it, so a
+  // stray message can't empty a room that's still open.
+  useEffect(
+    () =>
+      on("room:end", () => {
+        void fetchRoom(room.code)
+          .then((r) => {
+            if (!r) {
+              forgetRoom(room.code);
+              setEnded(true);
+            }
+          })
+          .catch(() => {});
+      }),
+    [on, room.code],
+  );
+
+  // The host left and picked this phone to run the room.
+  const myId = self?.id ?? null;
+  useEffect(
+    () =>
+      on("host:handoff", (e) => {
+        if (!myId || e.to !== myId || (hostId && e.from !== hostId)) return;
+        saveHostSecret(room.code, e.secret);
+        markRemoteRoom(room.code);
+        setHostSecret(e.secret);
+        setHosting(true);
+        setSelf((s) => (s ? { ...s, hosting: true } : s));
+        setHandedOver(true);
+        setTimeout(() => setHandedOver(false), 5000);
+      }),
+    [on, myId, hostId, room.code],
+  );
 
   const wall = useWall(room.code, on, mode === "wall");
   const engine = useHostEngine({
@@ -106,6 +156,26 @@ function PhoneSession({ room }: { room: Room }) {
   }
 
   const hostName = host?.name ?? null;
+  // Earliest-joined other phone takes over if a phones-only host leaves.
+  const nextHost = players.find((p) => p.id !== self?.id) ?? null;
+  const leaveKind: LeaveKind = hosting ? "host-remote" : hostSecret ? "host-screen" : "player";
+
+  async function leaveRoom() {
+    if (hosting && nextHost && hostSecret) send("host:handoff", { to: nextHost.id, secret: hostSecret });
+    if (hosting || hostSecret) forgetRoom(room.code);
+    await leave();
+    router.push("/");
+  }
+
+  async function endForEveryone() {
+    if (!hostSecret) return;
+    await endRoom(room.code, hostSecret);
+    send("room:end", {});
+    forgetRoom(room.code);
+    await leave();
+    router.push("/");
+  }
+
   const shakeHint = !remote
     ? "The host starts the round from the big screen."
     : hosting
@@ -125,6 +195,8 @@ function PhoneSession({ room }: { room: Room }) {
     transition: spring.base,
   };
 
+  if (ended) return <RoomEnded />;
+
   return (
     <main className="relative flex min-h-dvh flex-col bg-paper px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between">
@@ -137,6 +209,7 @@ function PhoneSession({ room }: { room: Room }) {
           )}
         </span>
         {self && (
+          <span className="flex items-center gap-3">
           <span className="flex items-center gap-2 text-sm text-ink-soft">
             <span
               className="h-2 w-2 rounded-full"
@@ -146,6 +219,8 @@ function PhoneSession({ room }: { room: Room }) {
               }}
             />
             {status === "live" ? `${players.length} here` : status === "error" ? "Reconnecting…" : "Connecting…"}
+          </span>
+          <LeaveRoom kind={leaveKind} nextHost={nextHost?.name ?? null} onLeave={leaveRoom} onEnd={endForEveryone} />
           </span>
         )}
       </header>
@@ -251,7 +326,7 @@ function PhoneSession({ room }: { room: Room }) {
       )}
 
       <AnimatePresence>
-        {engine.notice && (
+        {(engine.notice || handedOver) && (
           <motion.p
             role="status"
             initial={{ y: -40, opacity: 0 }}
@@ -259,7 +334,7 @@ function PhoneSession({ room }: { room: Room }) {
             exit={{ y: -40, opacity: 0 }}
             className="fixed left-1/2 top-5 z-50 -translate-x-1/2 bg-polaroid px-5 py-3 text-ink shadow-[var(--shadow-card)]"
           >
-            {engine.notice}
+            {engine.notice ?? "You're the host now. Your controls are at the bottom."}
           </motion.p>
         )}
       </AnimatePresence>

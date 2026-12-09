@@ -26,6 +26,7 @@ export function ControlDock({
   onMode,
   canSwitch,
   actions,
+  onEnd,
 }: {
   code: string;
   mode: Mode;
@@ -33,6 +34,8 @@ export function ControlDock({
   onMode: (mode: Mode) => void;
   canSwitch: boolean;
   actions?: ReactNode;
+  /** Host only: shows a quiet "End room" link in the corner, with the dock. */
+  onEnd?: () => void;
 }) {
   const [visible, setVisible] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -79,8 +82,29 @@ export function ControlDock({
 
   return (
     <AnimatePresence>
+      {visible && onEnd && (
+        <motion.button
+          key="end"
+          type="button"
+          onClick={onEnd}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onMouseEnter={() => (pinned.current = true)}
+          onMouseLeave={() => {
+            pinned.current = false;
+            poke();
+          }}
+          onFocus={() => (pinned.current = true)}
+          onBlur={() => (pinned.current = false)}
+          className="fixed bottom-7 right-6 z-50 rounded-full px-3 py-2 text-sm font-semibold text-paper/80 underline decoration-paper/40 decoration-1 underline-offset-4 hover:text-paper hover:decoration-terracotta"
+        >
+          End room
+        </motion.button>
+      )}
       {visible && (
         <motion.nav
+          key="dock"
           aria-label="Host controls"
           initial={{ y: 90, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

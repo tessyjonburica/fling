@@ -22,6 +22,14 @@ describe("parseRoomEvent", () => {
     expect(parseRoomEvent({ type: "state:request", from: "", ts: 1 })).toBeNull();
   });
 
+  it("accepts room:end and a host handoff with a real-looking secret", () => {
+    expect(parseRoomEvent({ type: "room:end", ...base })).not.toBeNull();
+    const secret = "a".repeat(32);
+    expect(parseRoomEvent({ type: "host:handoff", to: "p2", secret, ...base })).not.toBeNull();
+    expect(parseRoomEvent({ type: "host:handoff", to: "p2", secret: "short", ...base })).toBeNull();
+    expect(parseRoomEvent({ type: "host:handoff", secret, ...base })).toBeNull();
+  });
+
   it("caps batched shake counts", () => {
     expect(parseRoomEvent({ type: "shake:tick", team: "a", count: 3, ...base })).not.toBeNull();
     expect(parseRoomEvent({ type: "shake:tick", team: "a", count: 50, ...base })).toBeNull();

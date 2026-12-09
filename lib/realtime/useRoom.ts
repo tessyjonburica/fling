@@ -40,7 +40,7 @@ export function useRoom(code: string, self: PresenceMeta | null) {
   });
 
   const selfId = self?.id ?? null;
-  const selfKey = self ? `${self.name}|${self.team}|${self.device}` : null;
+  const selfKey = self ? `${self.name}|${self.team}|${self.device}|${self.hosting ? 1 : 0}` : null;
 
   // Connect once per (room, identity).
   useEffect(() => {
@@ -150,8 +150,19 @@ export function useRoom(code: string, self: PresenceMeta | null) {
     [],
   );
 
+  /** Take this device off the "who's here" list right away (before navigating off). */
+  const leave = useCallback(async () => {
+    const channel = channelRef.current;
+    if (!channel) return;
+    try {
+      await Promise.race([channel.untrack(), new Promise((r) => setTimeout(r, 1500))]);
+    } catch {
+      // Unmounting removes the channel anyway; presence catches up.
+    }
+  }, []);
+
   const players = members.filter((m) => m.device === "phone");
   const screenOnline = members.some((m) => m.device === "screen");
 
-  return { status, members, players, screenOnline, send, on };
+  return { status, members, players, screenOnline, send, on, leave };
 }

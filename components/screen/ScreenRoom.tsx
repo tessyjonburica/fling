@@ -2,7 +2,7 @@
 
 import { DownloadSimple } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ControlDock } from "@/components/screen/ControlDock";
 import { Lobby } from "@/components/screen/Lobby";
 import { PhotoWall, useWall } from "@/components/screen/PhotoWall";
@@ -10,16 +10,18 @@ import { PotatoSpectator } from "@/components/screen/PotatoSpectator";
 import { ShakeBattle } from "@/components/screen/ShakeBattle";
 import { useHostEngine } from "@/components/host/useHostEngine";
 import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
+import { PaperButton } from "@/components/ui/PaperButton";
+import { Sheet } from "@/components/ui/Sheet";
 import { RoomMessage } from "@/components/ui/RoomMessage";
 import { type Mode } from "@/lib/config";
-import { getHostSecret } from "@/lib/identity";
+import { forgetRoom, getHostSecret } from "@/lib/identity";
 import { downloadCollage } from "@/lib/image/collage";
 import { spring } from "@/lib/motion/springs";
 import { useWakeLock } from "@/lib/motion/useWakeLock";
 import { useAudioUnlock, useSoundOnChange } from "@/lib/use-sound";
 import type { PresenceMeta } from "@/lib/realtime/events";
 import { useRoom } from "@/lib/realtime/useRoom";
-import type { Room } from "@/lib/rooms";
+import { endRoom, fetchRoom, type Room } from "@/lib/rooms";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRoomLookup } from "@/lib/use-room-lookup";
 
@@ -61,7 +63,15 @@ function LiveScreen({ room }: { room: Room }) {
   const [hostSecret] = useState(() => getHostSecret(room.code));
   const [mode, setMode] = useState<Mode>(room.mode);
   const [busy, setBusy] = useState<null | "collage">(null);
-  const { status, players, send, on } = useRoom(room.code, self);
+  const { status, players, send, on, leave } = useRoom(room.code, self);
+  const [ended, setEnded] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [endError, setEndError] = useState<string | null>(null);
+  const closeConfirm = useCallback(() => {
+    setConfirmEnd(false);
+    setEndError(null);
+  }, []);
   const wall = useWall(room.code, on, mode === "wall");
   const { shake, potato, switchMode, notice } = useHostEngine({
     code: room.code,
@@ -100,6 +110,33 @@ function LiveScreen({ room }: { room: Room }) {
     return null;
   });
 
+  // Someone with the host key ended the room from a phone. Trust the server.
+  useEffect(
+    () =>
+      on("room:end", () => {
+        void fetchRoom(room.code)
+          .then((r) => !r && setEnded(true))
+          .catch(() => {});
+      }),
+    [on, room.code],
+  );
+
+  async function end() {
+    if (!hostSecret) return;
+    setEnding(true);
+    setEndError(null);
+    try {
+      await endRoom(room.code, hostSecret);
+      send("room:end", {});
+      forgetRoom(room.code);
+      await leave();
+      setEnded(true);
+    } catch (e) {
+      setEndError(e instanceof Error ? e.message : "Couldn't end the room");
+      setEnding(false);
+    }
+  }
+
   async function run(kind: "collage") {
     setBusy(kind);
     try {
@@ -115,6 +152,13 @@ function LiveScreen({ room }: { room: Room }) {
         <DownloadSimple size={20} />
       </DockAction>
     ) : null;
+
+  if (ended)
+    return (
+      <RoomMessage dark title="That's a wrap.">
+        The room is closed and everyone&apos;s phone has gone back to the start.
+      </RoomMessage>
+    );
 
   return (
     <div className="night relative min-h-dvh overflow-hidden">
@@ -154,7 +198,33 @@ function LiveScreen({ room }: { room: Room }) {
         onMode={switchMode}
         canSwitch={Boolean(hostSecret)}
         actions={wallActions}
+        onEnd={hostSecret ? () => setConfirmEnd(true) : undefined}
       />
+
+      <Sheet open={confirmEnd} onClose={closeConfirm} title="End the room for everyone?" busy={ending}>
+        <p className="mt-2 text-base leading-snug text-ink-soft">
+          Every phone goes back to the start and this code stops working.
+          {wall.photos.length > 0 && " The wall goes too, so download the collage first if you want it."}
+        </p>
+        <div className="mt-5 flex flex-col gap-2.5">
+          <PaperButton tone="terracotta" onClick={end} disabled={ending}>
+            {ending ? "Ending…" : "End room"}
+          </PaperButton>
+          <button
+            type="button"
+            onClick={closeConfirm}
+            disabled={ending}
+            className="h-11 text-base font-semibold text-ink underline decoration-amber decoration-2 underline-offset-4 disabled:opacity-50"
+          >
+            Keep playing
+          </button>
+        </div>
+        {endError && (
+          <p role="alert" className="mt-2 text-center text-sm font-medium text-terracotta">
+            {endError}
+          </p>
+        )}
+      </Sheet>
 
       <AnimatePresence>
         {notice && (

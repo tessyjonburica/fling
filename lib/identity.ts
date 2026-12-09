@@ -15,6 +15,14 @@ function safeGet(key: string): string | null {
   }
 }
 
+function safeRemove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // nothing to forget
+  }
+}
+
 function safeSet(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -42,3 +50,9 @@ export const saveHostSecret = (code: string, secret: string) => safeSet(hostKey(
 /** Phones-only rooms (no big screen). Remembered per device so a reload knows. */
 export const isRemoteRoom = (code: string) => safeGet(remoteKey(code)) === "1";
 export const markRemoteRoom = (code: string) => safeSet(remoteKey(code), "1");
+
+/** After leaving or ending a room: this device no longer hosts it. */
+export function forgetRoom(code: string) {
+  safeRemove(hostKey(code));
+  safeRemove(remoteKey(code));
+}
