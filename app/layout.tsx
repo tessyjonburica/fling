@@ -39,7 +39,6 @@ export const metadata: Metadata = {
     title: `${APP_NAME}: party games on one big screen`,
     description: APP_DESCRIPTION,
   },
-  appleWebApp: { title: APP_NAME, capable: true, statusBarStyle: "default" },
   // Room codes are letters only, but keep iOS from turning numbers into links.
   formatDetection: { telephone: false, email: false, address: false },
 };
