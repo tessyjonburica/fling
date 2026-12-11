@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_NAME_LENGTH, MODES } from "@/lib/config";
+import { MAX_SCORE_ROWS, scoreRowSchema } from "@/lib/scores";
 
 /**
  * Every realtime message on `room:{code}` is one broadcast event named
@@ -64,6 +65,10 @@ export const roomEventSchema = z.discriminatedUnion("type", [
     intensity: z.number().min(0).max(1).optional(),
     winner: teamSchema.nullish(),
   }),
+
+  // host → all: the room scoreboard, sent after each scored round and to
+  // devices that (re)connect.
+  z.object({ type: z.literal("scores:state"), ...base, rows: z.array(scoreRowSchema).max(MAX_SCORE_ROWS) }),
 
   // phone (holder only) → screen: throw intent
   z.object({

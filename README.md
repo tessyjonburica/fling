@@ -17,6 +17,7 @@ Next.js (App Router, Cache Components) + TypeScript · Motion (Framer Motion) ·
 | `/play/[code]` | Phone: join with a name, then the active mode's controller |
 | `POST /api/rooms` | Creates a room with the service role key and returns `{ code, hostSecret }` |
 | `PATCH /api/rooms/[code]` | Host-only mode switch (`x-host-secret` header) |
+| `POST /api/rooms/[code]/scores` | Host-only: record a finished round's winners (`{ roundId, game, winners }`), returns the standings |
 
 ## Getting started
 
@@ -40,6 +41,7 @@ Apply the migrations in `supabase/migrations/` (Supabase CLI `supabase db push`,
 
 - `rooms` and `wall_photos`, both with RLS on. Anon users can't read `rooms` directly; they look a room up by code through the `get_room(code)` RPC so codes can't be listed. Anon can insert photos (and upload to the `wall` bucket under `{room_id}/…`) only for a live room. There are no anon updates or deletes.
 - A public-read `wall` storage bucket (JPEG only, 5 MB cap).
+- `room_scores` and `room_rounds` for the room scoreboard. Anon reads standings through `get_room_scores(code)`; only the service role can call `record_round`, which adds one point per winner and ignores a round id it has already seen.
 - Host actions are authorised by a per-room host secret, returned once on create and stored hashed.
 
 ## Testing on a real phone (HTTPS required)
@@ -81,6 +83,8 @@ npm run check       # all three
 One channel per room, `room:{code}`. Presence carries `{ id, name, team, device, joinedAt }`. Every broadcast uses the event name `evt` with a payload of `{ type, from, ts, ...payload }`, validated with zod (`lib/realtime/events.ts`); malformed events are ignored. The big screen is the source of truth: phones send intents, and the screen validates them and broadcasts state. A phone sends `state:request` whenever it (re)connects and the screen answers with the current state.
 
 **Phones-only rooms.** With no big screen, the host's phone runs the room instead (`components/host/useHostEngine.ts`, the same engine the screen uses) while also playing. It tracks `hosting: true` in presence and sends `remote: true` on `mode:set`, so every phone shows the game itself: the wall, a pocket Shake Battle scoreboard, and the Hot Potato table. `useRoom` hands a device its own broadcasts too, so the host's own shakes and throws reach its engine.
+
+**Scoreboard.** Every round with a winner is worth one point: everyone on the winning Shake Battle team, or the last one standing in Hot Potato. The device running the room saves it (`POST /api/rooms/[code]/scores`) and broadcasts `scores:state` with the new standings. Every device loads the standings from `get_room_scores` when it connects. The big screen shows a pinned scoreboard after each round (and from the trophy in the dock) plus a trophy count on lobby name tags; phones get a trophy chip in the header that opens the full board.
 
 ## Milestones
 

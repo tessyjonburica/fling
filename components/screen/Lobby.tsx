@@ -2,12 +2,14 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { Doodle, DoodleLayer } from "@/components/doodles/Doodles";
+import { Trophy } from "@phosphor-icons/react";
 import { QRCodeSVG } from "qrcode.react";
 import { useMemo } from "react";
 import { APP_NAME } from "@/lib/config";
 import { spring } from "@/lib/motion/springs";
 import type { PresenceMeta } from "@/lib/realtime/events";
 import { joinUrl } from "@/lib/rooms";
+import type { ScoreRow } from "@/lib/scores";
 
 /** Deterministic little wobble per player so tags don't jump on re-render. */
 function tilt(id: string): number {
@@ -21,7 +23,8 @@ function tilt(id: string): number {
 
 const tagColors = ["var(--amber)", "var(--sage)", "var(--terracotta)", "var(--paper-deep)"];
 
-export function Lobby({ code, players }: { code: string; players: PresenceMeta[] }) {
+export function Lobby({ code, players, scores = [] }: { code: string; players: PresenceMeta[]; scores?: ScoreRow[] }) {
+  const points = useMemo(() => new Map(scores.map((s) => [s.id, s.points])), [scores]);
   const url = useMemo(() => joinUrl(code), [code]);
   const displayUrl = url.replace(/^https?:\/\//, "");
 
@@ -141,6 +144,16 @@ export function Lobby({ code, players }: { code: string; players: PresenceMeta[]
                     Hello, I&apos;m
                   </span>
                   <span className="block font-hand text-3xl leading-tight text-ink lg:text-5xl">{p.name}</span>
+                  {(points.get(p.id) ?? 0) > 0 && (
+                    <span
+                      title="Rounds won in this room"
+                      className="font-display tabular absolute -right-3 -top-3 flex h-9 rotate-6 items-center gap-1 rounded-full bg-amber px-2.5 text-base font-semibold text-ink shadow-[var(--shadow-card)] lg:h-11 lg:px-3 lg:text-xl"
+                    >
+                      <Trophy weight="fill" aria-hidden className="size-4 lg:size-5" />
+                      {points.get(p.id)}
+                      <span className="sr-only"> points</span>
+                    </span>
+                  )}
                 </motion.li>
               ))}
             </AnimatePresence>

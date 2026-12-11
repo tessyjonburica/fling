@@ -1,12 +1,13 @@
 "use client";
 
-import { DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimple, Trophy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { ControlDock } from "@/components/screen/ControlDock";
 import { Lobby } from "@/components/screen/Lobby";
 import { PhotoWall, useWall } from "@/components/screen/PhotoWall";
 import { PotatoSpectator } from "@/components/screen/PotatoSpectator";
+import { ScorePanel } from "@/components/screen/ScorePanel";
 import { ShakeBattle } from "@/components/screen/ShakeBattle";
 import { useHostEngine } from "@/components/host/useHostEngine";
 import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
@@ -24,6 +25,7 @@ import { useRoom } from "@/lib/realtime/useRoom";
 import { endRoom, fetchRoom, type Room } from "@/lib/rooms";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRoomLookup } from "@/lib/use-room-lookup";
+import { useScores } from "@/lib/use-scores";
 
 export function ScreenRoom({ code }: { code: string }) {
   const lookup = useRoomLookup(code);
@@ -84,6 +86,31 @@ function LiveScreen({ room }: { room: Room }) {
     enabled: true,
     remote: false,
   });
+  const scores = useScores(room.code, on, status);
+  // The scoreboard pops up after each scored round and tucks itself away
+  // again, unless the host opened it from the dock.
+  const [scoresOpen, setScoresOpen] = useState<null | "auto" | "pinned">(null);
+  // It waits a beat so the winner gets their moment first.
+  const [scoresRound, setScoresRound] = useState(0);
+  useEffect(() => {
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const off = on("scores:state", () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => {
+        setScoresOpen((o) => o ?? "auto");
+        setScoresRound((n) => n + 1);
+      }, 3500);
+    });
+    return () => {
+      off();
+      clearTimeout(wait);
+    };
+  }, [on]);
+  useEffect(() => {
+    if (scoresOpen !== "auto") return;
+    const t = setTimeout(() => setScoresOpen(null), 10000);
+    return () => clearTimeout(t);
+  }, [scoresOpen, scoresRound]);
   useWakeLock();
   useAudioUnlock();
 
@@ -146,12 +173,22 @@ function LiveScreen({ room }: { room: Room }) {
     }
   }
 
-  const wallActions =
-    mode === "wall" && wall.photos.length > 0 ? (
-      <DockAction onClick={() => run("collage")} disabled={busy !== null} label="Download collage">
-        <DownloadSimple size={20} />
+  const dockActions = (
+    <>
+      {mode === "wall" && wall.photos.length > 0 && (
+        <DockAction onClick={() => run("collage")} disabled={busy !== null} label="Download collage">
+          <DownloadSimple size={20} />
+        </DockAction>
+      )}
+      <DockAction
+        onClick={() => setScoresOpen((o) => (o ? null : "pinned"))}
+        label={scoresOpen ? "Hide scores" : "Show scores"}
+        pressed={Boolean(scoresOpen)}
+      >
+        <Trophy size={20} weight={scoresOpen ? "fill" : "regular"} />
       </DockAction>
-    ) : null;
+    </>
+  );
 
   if (ended)
     return (
@@ -185,11 +222,12 @@ function LiveScreen({ room }: { room: Room }) {
               canStart={Boolean(hostSecret)}
             />
           ) : (
-            <Lobby code={room.code} players={players} />
+            <Lobby code={room.code} players={players} scores={scores.rows} />
           )}
         </motion.div>
       </AnimatePresence>
 
+      <ScorePanel open={Boolean(scoresOpen)} rows={scores.rows} gains={scores.gains} onClose={() => setScoresOpen(null)} />
       <ConnectionBanner status={status} />
       <ControlDock
         code={room.code}
@@ -197,7 +235,7 @@ function LiveScreen({ room }: { room: Room }) {
         status={status}
         onMode={switchMode}
         canSwitch={Boolean(hostSecret)}
-        actions={wallActions}
+        actions={dockActions}
         onEnd={hostSecret ? () => setConfirmEnd(true) : undefined}
       />
 
@@ -247,11 +285,13 @@ function DockAction({
   onClick,
   disabled,
   label,
+  pressed,
   children,
 }: {
   onClick: () => void;
   disabled?: boolean;
   label: string;
+  pressed?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -260,6 +300,7 @@ function DockAction({
       onClick={onClick}
       disabled={disabled}
       title={label}
+      aria-pressed={pressed}
       className="grid h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-paper-deep hover:text-ink disabled:opacity-40"
     >
       {children}
