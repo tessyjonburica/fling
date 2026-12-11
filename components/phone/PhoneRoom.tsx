@@ -9,6 +9,7 @@ import { Join } from "@/components/phone/Join";
 import { LeaveRoom, type LeaveKind } from "@/components/phone/LeaveRoom";
 import { PhoneWall } from "@/components/phone/PhoneWall";
 import { RemoteLobby } from "@/components/phone/RemoteLobby";
+import { ScoreChip } from "@/components/phone/ScoreChip";
 import { useWall } from "@/components/screen/PhotoWall";
 import { PaperButton } from "@/components/ui/PaperButton";
 import { PhotoThrower } from "@/components/phone/PhotoThrower";
@@ -26,6 +27,7 @@ import { useRoom } from "@/lib/realtime/useRoom";
 import { endRoom, fetchRoom, type Room } from "@/lib/rooms";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRoomLookup } from "@/lib/use-room-lookup";
+import { useScores } from "@/lib/use-scores";
 
 export function PhoneRoom({ code }: { code: string }) {
   const lookup = useRoomLookup(code);
@@ -65,6 +67,7 @@ function PhoneSession({ room }: { room: Room }) {
   const [tab, setTab] = useState<"throw" | "wall" | null>(null);
   const modeRef = useRef(mode);
   const { status, members, players, screenOnline, send, on, leave } = useRoom(room.code, self);
+  const scores = useScores(room.code, on, status);
   useWakeLock(Boolean(self));
 
   const host = members.find((m) => m.hosting) ?? null;
@@ -203,16 +206,17 @@ function PhoneSession({ room }: { room: Room }) {
         <span className="flex items-center gap-2">
           <span className="font-display tabular text-xl font-semibold tracking-[0.2em] text-ink">{room.code}</span>
           {remote && (
-            <span className="rounded-full bg-paper-deep px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-ink-soft">
+            <span className="hidden whitespace-nowrap rounded-full bg-paper-deep px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-ink-soft min-[400px]:inline">
               Phones only
             </span>
           )}
         </span>
         {self && (
-          <span className="flex items-center gap-3">
-          <span className="flex items-center gap-2 text-sm text-ink-soft">
+          <span className="flex items-center gap-2.5">
+          <ScoreChip rows={scores.rows} gains={scores.gains} meId={self.id} />
+          <span className="flex items-center gap-2 whitespace-nowrap text-sm text-ink-soft">
             <span
-              className="h-2 w-2 rounded-full"
+              className="h-2 w-2 shrink-0 rounded-full"
               style={{
                 background:
                   status === "live" ? "var(--sage)" : status === "error" ? "var(--terracotta)" : "var(--amber)",
