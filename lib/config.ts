@@ -39,3 +39,9 @@ export const SITE_URL =
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "https://fling-vert.vercel.app");
+
+/** The maker's links, shown as two quiet icons at the foot of the landing page. */
+export const MAKER_LINKS = {
+  x: "https://x.com/tessy_dev",
+  github: "https://github.com/tessyjonburica",
+} as const;

@@ -4,6 +4,7 @@ import { DeviceMobile, Television } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { MakerLinks } from "@/components/ui/MakerLinks";
 import { PaperButton } from "@/components/ui/PaperButton";
 import { APP_NAME, ROOM_CODE_LENGTH } from "@/lib/config";
 import { markRemoteRoom, saveHostSecret } from "@/lib/identity";
@@ -77,7 +78,7 @@ export function Landing() {
   }
 
   return (
-    <main className="mx-auto grid overflow-x-clip min-h-dvh max-w-6xl items-center gap-12 px-6 py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:px-12">
+    <main className="relative mx-auto grid overflow-x-clip min-h-dvh max-w-6xl items-center gap-12 px-6 py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:px-12">
       <section>
         <motion.h1
           initial={{ opacity: 0, y: 24 }}
@@ -222,6 +223,10 @@ export function Landing() {
           </motion.figure>
         ))}
       </section>
+
+      <footer className="absolute inset-x-0 bottom-2 flex justify-center lg:justify-end lg:px-10">
+        <MakerLinks />
+      </footer>
     </main>
   );
 }
